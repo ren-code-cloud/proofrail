@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+docs/PRD.md
+docs/SRS.md
+docs/blueprints/
+docs/adr/ADR-00*.md
+docs/adr/ADR-010-*.md
+docs/adr/README.md
