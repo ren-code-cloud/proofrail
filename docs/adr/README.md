@@ -24,8 +24,9 @@ Future extensions described in these ADRs are not automatically MVP commitments.
 | [ADR-010](ADR-010-integrations.md)                | CI/CD and AI Agent Integration Strategy          | Accepted | Shared CLI/API foundation for CI/CD and AI agents                      |
 
 | [ADR-011](ADR-011-tooling-baseline.md)               | Tooling Baseline                                 | Accepted | pnpm, Node.js >=26, license deferred (private), Linux + Windows CI   |
+| [ADR-012](ADR-012-plugin-sdk-manifest-and-registry.md) | Plugin SDK and Registry Boundaries             | Accepted | Separate leaf Plugin SDK and in-memory Registry; first-party trust default for bundled plugins, explicit user/org approval for third-party plugins |
 
-All ten decisions were made on 2026-12-10. ADR-011 was added during M1.
+ADR-001 through ADR-010 were made on 2026-12-10. ADR-011 was added during M1. ADR-012 was added for M3 (Plugin SDK and Registry).
 
 ## Cross-decision principles
 

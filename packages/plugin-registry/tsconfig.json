@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "../..",
+    "types": ["node", "vitest/globals"],
+    "paths": {
+      "@proofrail/plugin-sdk": ["../plugin-sdk/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}
