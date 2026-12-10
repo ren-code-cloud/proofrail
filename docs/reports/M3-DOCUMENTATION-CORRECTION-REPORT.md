@@ -81,7 +81,7 @@ The original audit report `docs/reports/M3-DOCUMENTATION-CONSISTENCY-AUDIT.md` w
 
 ### F-11 — Check-ID examples — **Resolved**
 
-- **Rule added:** The Registry treats `providesChecks` as generic validated identifiers (syntax + uniqueness only) and does not validate membership in Core's current catalog or any catalog; catalog mapping remains outside M3. Examples now use the current catalog spelling `typecheck` (with `type-check` explicitly flagged as *not* the current ID) and label `integration-tests`/`security-scan` as syntax-only illustrations, not currently supported Core checks.
+- **Rule added:** The Registry treats `providesChecks` as generic validated identifiers (syntax + uniqueness only) and does not validate membership in Core's current catalog or any catalog; catalog mapping remains outside M3. Examples now use the current catalog spelling `typecheck` (with `type-check` explicitly flagged as _not_ the current ID) and label `integration-tests`/`security-scan` as syntax-only illustrations, not currently supported Core checks.
 - **Specification changes:** §5.5 rewritten with grammar + generic-membership rule + labeled examples; §5.2 example note covers `component-tests`.
 
 ### F-12 — Manifest field list reconciliation — **Resolved**
