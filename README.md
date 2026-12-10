@@ -8,11 +8,16 @@ evidence-based results for human developers and AI coding agents.
 
 ## Status
 
-M1 (Repository Foundation) is implemented: a pnpm-workspace monorepo with
-TypeScript, ESLint, Prettier, Vitest, and GitHub Actions CI. No product
-features (project inspection, configuration, plugin SDK, execution engine,
-quality gates, reporting) exist yet — those are later milestones. See
-`docs/blueprints/Proofrail_Implementation_Plan_v0.1.md`.
+M1 (Repository Foundation) and M2 (Project Inspection and Configuration) are
+implemented: a pnpm-workspace monorepo with TypeScript, ESLint, Prettier,
+Vitest, and GitHub Actions CI, plus read-only project inspection, evidence-based
+check recommendations, Basic/Standard/Strict/Custom profiles, a versioned
+Zod-validated YAML configuration (`proofrail.yaml`), and a non-interactive
+initialization API in `@proofrail/core` that writes configuration only after an
+explicit check selection. Plugin SDK, execution engine, quality gates, and
+reporting do not exist yet — those are later milestones. See
+`docs/blueprints/Proofrail_Implementation_Plan_v0.1.md` and
+`docs/milestones/M2-project-inspection-and-configuration.md`.
 
 ## Prerequisites
 
@@ -49,7 +54,8 @@ package.json            Root manifest: scripts, pinned tooling, engines
 pnpm-workspace.yaml     Workspace membership (packages/*)
 tsconfig.base.json      Shared strict TypeScript settings
 packages/
-  core/                 @proofrail/core — the one M1 package (version stub)
+  core/                 @proofrail/core — inspection, recommendations, profiles,
+                          YAML configuration, initialization (M2)
 docs/
   PRD.md, SRS.md        Product and system requirements (read-only here)
   adr/                  ADR-001..ADR-011
@@ -59,9 +65,11 @@ docs/
 
 Package boundaries: packages must not depend on specific verification tools
 at runtime; the core package's architecture test enforces that its sources
-import only relative or `node:` specifiers and declare no runtime
-dependencies. Dependency direction: apps/plugins (future) may depend on
-`@proofrail/core`; core must not depend upward.
+import only relative or `node:` specifiers plus the allowlisted generic
+libraries mandated by ADR-006 (`zod` for schema validation, `yaml` for safe
+YAML parsing — neither executes project code). Dependency direction:
+apps/plugins (future) may depend on `@proofrail/core`; core must not depend
+upward.
 
 ## CI
 

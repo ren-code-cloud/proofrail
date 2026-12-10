@@ -1,0 +1,10 @@
+version: 1
+profile: standard
+verification:
+  required:
+    - lint
+    - typecheck
+    - unit-tests
+    - build
+  optional:
+    - format-check
