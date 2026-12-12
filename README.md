@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/Proofrail%20Shield%20Logo.png" alt="Proofrail — Discover, Validate, Trust" width="520" />
+  <img src="assets/Veritheon%20Guardian%20Crest%20Logo.png" alt="VERITHEON — Explore the truth. Prove the outcome." width="520" />
 </p>
 
 <p align="center">
@@ -48,17 +48,18 @@ yet — those are later milestones. See
 
 ## Brand Assets
 
-Official Proofrail visual assets are maintained in the [`assets/`](assets/)
+Official VERITHEON visual assets are maintained in the [`assets/`](assets/)
 directory.
 
-| Asset                                | Intended use                                              |
-| ------------------------------------ | --------------------------------------------------------- |
-| `Proofrail Shield Logo.png`          | Primary logo and README branding (transparent background) |
-| `Proofrail Shield and Rail Logo.png` | Original dark-background presentation                     |
+| Asset                                | Intended use                                                        |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `Veritheon Guardian Crest Logo.png`  | Primary VERITHEON logo and README branding (transparent background) |
+| `Proofrail Shield Logo.png`          | Historical Proofrail asset, retained for preservation               |
+| `Proofrail Shield and Rail Logo.png` | Historical Proofrail asset, retained for preservation               |
 
-Use the version with a transparent background when placing the logo on
-different surfaces. Use the background version when the original dark
-presentation is desired.
+The Guardian Crest has a transparent background and is designed for dark
+surfaces. Historical Proofrail assets are retained unchanged for the record
+and are no longer the primary branding.
 
 ## Prerequisites
 
@@ -94,7 +95,7 @@ pnpm build          # Build every workspace package
 package.json            Root manifest: scripts, pinned tooling, engines
 pnpm-workspace.yaml     Workspace membership (packages/*)
 tsconfig.base.json      Shared strict TypeScript settings
-assets/                 Official Proofrail brand assets (logos)
+assets/                 Official VERITHEON brand assets (logos)
 packages/
   core/                 @veritheon/core — inspection, recommendations, profiles,
                           YAML configuration, initialization (M2)
