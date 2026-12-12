@@ -5,7 +5,7 @@ import {
   validatePluginManifestValue,
   type PluginManifest,
   type ValidationIssue,
-} from "@proofrail/plugin-sdk";
+} from "@veritheon/plugin-sdk";
 import { parse as parseYaml } from "yaml";
 
 import type { RegistryDiagnostic } from "./types.js";

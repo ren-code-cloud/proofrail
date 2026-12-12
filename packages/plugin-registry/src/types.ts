@@ -5,7 +5,7 @@ import type {
   PluginPermission,
   SupportedOperatingSystem,
   ValidationIssue,
-} from "@proofrail/plugin-sdk";
+} from "@veritheon/plugin-sdk";
 
 export type PluginOrigin = "official" | "third-party";
 

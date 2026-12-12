@@ -4,7 +4,7 @@ import {
   evaluateCompatibility,
   type PluginManifest,
   type ValidationResult,
-} from "@proofrail/plugin-sdk";
+} from "@veritheon/plugin-sdk";
 
 import { frozenClone } from "./clone.js";
 import { canonicalPath, isWithinDirectory, statRegularFile } from "./containment.js";

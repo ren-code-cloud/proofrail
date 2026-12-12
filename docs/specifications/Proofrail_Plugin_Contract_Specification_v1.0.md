@@ -39,7 +39,7 @@ Plugin execution and process supervision are future capabilities governed by ADR
 
 ## 3. Package Architecture
 
-### 3.1 Package: `@proofrail/plugin-sdk`
+### 3.1 Package: `@veritheon/plugin-sdk`
 
 Responsibilities:
 
@@ -58,7 +58,7 @@ Dependencies:
 - No dependency on the Plugin Registry.
 - No filesystem or process execution dependency.
 
-### 3.2 Package: `@proofrail/plugin-registry`
+### 3.2 Package: `@veritheon/plugin-registry`
 
 Responsibilities:
 
@@ -74,12 +74,12 @@ Responsibilities:
 
 Dependencies:
 
-- `@proofrail/plugin-sdk`.
+- `@veritheon/plugin-sdk`.
 - YAML parser.
 - Zod where required.
 - Node.js built-in filesystem, path, and crypto APIs.
 
-The Registry must not import Core or plugin entrypoints. The Registry must not import `@proofrail/core` or read Core's `package.json` at runtime; the canonical Core version is injected by the host (§4.1).
+The Registry must not import Core or plugin entrypoints. The Registry must not import `@veritheon/core` or read Core's `package.json` at runtime; the canonical Core version is injected by the host (§4.1).
 
 The Registry performs manifest validation on behalf of the host/Core before any future execution use, satisfying ADR-008's requirement that plugin manifests be validated before results are accepted. Core remains responsible for validating execution responses and owning run status and quality-gate decisions (§12).
 
@@ -112,7 +112,7 @@ Its current value is `0.0.0`. Values such as `0.2.0` appearing in examples in th
 
 The existing `PROOFRAIL_VERSION` constant in `packages/core/src/version.ts` is a legacy, non-canonical, manually maintained duplicate. It must not be used for plugin compatibility decisions. M3 does not modify Core source files; retiring or deriving that constant is a separate future Core change. No new manually duplicated Core version constant may be introduced by the SDK or Registry.
 
-The Registry receives the canonical Core version as an injected string. The Registry must not import `@proofrail/core`, must not read `packages/core/package.json` at runtime, and must not independently discover Core package metadata. Production composition-root wiring that obtains and injects this value is outside M3 (future application integration, M7).
+The Registry receives the canonical Core version as an injected string. The Registry must not import `@veritheon/core`, must not read `packages/core/package.json` at runtime, and must not independently discover Core package metadata. Production composition-root wiring that obtains and injects this value is outside M3 (future application integration, M7).
 
 The repository-level M3 architecture/integration test `packages/plugin-registry/src/core-version-source.test.ts` owns the agreement check: that test — test harness code only, never Registry runtime code — reads `packages/core/package.json` from the repository root, injects the value into the Registry, and verifies that compatibility decisions use the injected canonical value rather than any other source.
 

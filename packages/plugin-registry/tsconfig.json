@@ -5,7 +5,7 @@
     "rootDir": "../..",
     "types": ["node", "vitest/globals"],
     "paths": {
-      "@proofrail/plugin-sdk": ["../plugin-sdk/src/index.ts"]
+      "@veritheon/plugin-sdk": ["../plugin-sdk/src/index.ts"]
     }
   },
   "include": ["src"]

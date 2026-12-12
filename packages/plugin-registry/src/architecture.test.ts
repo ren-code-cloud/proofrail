@@ -8,10 +8,10 @@ import * as registryPublicApi from "./index.js";
 
 const srcDir = dirname(fileURLToPath(import.meta.url));
 
-const ALLOWED_RUNTIME_DEPENDENCIES = new Set(["@proofrail/plugin-sdk", "yaml"]);
+const ALLOWED_RUNTIME_DEPENDENCIES = new Set(["@veritheon/plugin-sdk", "yaml"]);
 const ALLOWED_NODE_MODULES = new Set(["node:fs/promises", "node:path", "node:crypto"]);
 const FORBIDDEN_DEPENDENCIES = new Set([
-  "@proofrail/core",
+  "@veritheon/core",
   "zod",
   "commander",
   "eslint",
@@ -80,7 +80,7 @@ describe("Registry package boundaries", () => {
       devDependencies?: Record<string, string>;
     };
     const declared = Object.keys(manifest.dependencies ?? {});
-    expect(declared).toEqual(["@proofrail/plugin-sdk", "yaml"]);
+    expect(declared).toEqual(["@veritheon/plugin-sdk", "yaml"]);
     expect(declared.filter((name) => FORBIDDEN_DEPENDENCIES.has(name))).toEqual([]);
     expect(
       Object.keys(manifest.devDependencies ?? {}).filter((name) =>
@@ -108,7 +108,7 @@ describe("Registry package boundaries", () => {
         }
       }
       for (const specifier of importSpecifiers(source)) {
-        if (specifier.startsWith("@proofrail/") && specifier !== "@proofrail/plugin-sdk") {
+        if (specifier.startsWith("@veritheon/") && specifier !== "@veritheon/plugin-sdk") {
           offenders.push(`${file}: ${specifier}`);
         }
       }

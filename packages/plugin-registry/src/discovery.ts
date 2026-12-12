@@ -1,7 +1,7 @@
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
-import { PLUGIN_MANIFEST_FILE_NAME } from "@proofrail/plugin-sdk";
+import { PLUGIN_MANIFEST_FILE_NAME } from "@veritheon/plugin-sdk";
 
 import { canonicalPath, isWithinDirectory } from "./containment.js";
 import type { CandidateSource, DiscoveryRoot, RegistryDiagnostic } from "./types.js";

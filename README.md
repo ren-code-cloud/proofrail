@@ -23,10 +23,10 @@ TypeScript, ESLint, Prettier, Vitest, and GitHub Actions CI, plus read-only
 project inspection, evidence-based check recommendations,
 Basic/Standard/Strict/Custom profiles, a versioned Zod-validated YAML
 configuration (`proofrail.yaml`), and a non-interactive initialization API in
-`@proofrail/core` that writes configuration only after an explicit check
-selection. `@proofrail/plugin-sdk` defines the versioned plugin contract
+`@veritheon/core` that writes configuration only after an explicit check
+selection. `@veritheon/plugin-sdk` defines the versioned plugin contract
 (manifest, execution data, compatibility helpers), and
-`@proofrail/plugin-registry` discovers, validates, registers, and exactly
+`@veritheon/plugin-registry` discovers, validates, registers, and exactly
 resolves plugin metadata from explicitly configured roots without executing
 plugin code. The execution engine, quality gates, and reporting do not exist
 yet — those are later milestones. See
@@ -96,10 +96,10 @@ pnpm-workspace.yaml     Workspace membership (packages/*)
 tsconfig.base.json      Shared strict TypeScript settings
 assets/                 Official Proofrail brand assets (logos)
 packages/
-  core/                 @proofrail/core — inspection, recommendations, profiles,
+  core/                 @veritheon/core — inspection, recommendations, profiles,
                           YAML configuration, initialization (M2)
-  plugin-sdk/           @proofrail/plugin-sdk — versioned plugin contract (M3)
-  plugin-registry/      @proofrail/plugin-registry — plugin discovery,
+  plugin-sdk/           @veritheon/plugin-sdk — versioned plugin contract (M3)
+  plugin-registry/      @veritheon/plugin-registry — plugin discovery,
                           registration, and exact resolution (M3)
 docs/
   PRD.md, SRS.md        Product and system requirements (read-only here)
@@ -113,8 +113,8 @@ at runtime; the core package's architecture test enforces that its sources
 import only relative or `node:` specifiers plus the allowlisted generic
 libraries mandated by ADR-006 (`zod` for schema validation, `yaml` for safe
 YAML parsing — neither executes project code). Dependency direction:
-`@proofrail/plugin-registry` depends on `@proofrail/plugin-sdk` (a leaf
-package); neither depends on `@proofrail/core`, and core must not depend
+`@veritheon/plugin-registry` depends on `@veritheon/plugin-sdk` (a leaf
+package); neither depends on `@veritheon/core`, and core must not depend
 upward. Future apps/plugins will depend on the SDK (and, for composition,
 core/registry) without core depending on specific verification tools.
 
