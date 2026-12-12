@@ -1,11 +1,16 @@
 import { createHash } from "node:crypto";
-import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, open, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { loadPluginManifest, readManifestFile } from "./manifest-loader.js";
+import {
+  loadPluginManifest,
+  parseManifestBytes,
+  readBoundedBytes,
+  readManifestFile,
+} from "./manifest-loader.js";
 
 const tempDirs: string[] = [];
 
@@ -114,7 +119,7 @@ describe("manifest loader", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects oversized manifests by stat size before parsing", async () => {
+  it("rejects oversized manifests before parsing", async () => {
     const dir = await tempDir();
     const path = await writeManifest(dir, "x".repeat(70_000));
     const result = await readManifestFile(path);
@@ -165,5 +170,93 @@ describe("manifest loader", () => {
     const path = await writeManifest(dir, manifestYaml());
     expect((await loadPluginManifest(path)).success).toBe(true);
     await expect(access(marker)).rejects.toThrow();
+  });
+
+  it("reads at most limit + 1 bytes from a handle even when the file exceeds the limit", async () => {
+    const dir = await tempDir();
+    const path = join(dir, "big.yaml");
+    const pattern = Buffer.alloc(70_000);
+    for (let i = 0; i < pattern.length; i += 1) {
+      pattern[i] = i % 251;
+    }
+    await writeFile(path, pattern);
+    const handle = await open(path, "r");
+    try {
+      const result = await readBoundedBytes(handle, 65_536);
+      expect(result.exceeded).toBe(true);
+      const next = Buffer.alloc(1);
+      const { bytesRead } = await handle.read(next, 0, 1, null);
+      expect(bytesRead).toBe(1);
+      expect(next[0]).toBe(65_537 % 251);
+    } finally {
+      await handle.close();
+    }
+  });
+
+  it("recomputes the digest instead of trusting a caller-supplied digest", () => {
+    const bytes = new TextEncoder().encode(manifestYaml());
+    const expected = createHash("sha256").update(bytes).digest("hex");
+    const forged = parseManifestBytes({ bytes, digest: "0".repeat(64) });
+    expect(forged.success).toBe(true);
+    if (forged.success) {
+      expect(forged.digest).toBe(expected);
+    }
+  });
+
+  it("returns bytes disconnected from the caller's array with a matching digest", () => {
+    const bytes = new TextEncoder().encode(manifestYaml());
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    const parsed = parseManifestBytes({ bytes, digest });
+    expect(parsed.success).toBe(true);
+    const nameIndex = manifestYaml().indexOf("Vitest");
+    bytes[nameIndex] = 88;
+    if (parsed.success) {
+      expect(new TextDecoder().decode(parsed.bytes)).toContain("Vitest");
+      expect(createHash("sha256").update(parsed.bytes).digest("hex")).toBe(parsed.digest);
+      expect(parsed.digest).toBe(digest);
+    }
+    const mutated = parseManifestBytes({ bytes, digest });
+    expect(mutated.success).toBe(true);
+    if (mutated.success) {
+      expect(mutated.digest).toBe(createHash("sha256").update(bytes).digest("hex"));
+      expect(mutated.digest).not.toBe(digest);
+    }
+  });
+
+  it("rejects invalid and truncated UTF-8 with a structured diagnostic", () => {
+    const valid = new TextEncoder().encode(manifestYaml());
+    const nameIndex = manifestYaml().indexOf("Vitest");
+
+    const invalidByte = new Uint8Array(valid);
+    invalidByte[nameIndex] = 0xff;
+    const invalidResult = parseManifestBytes({ bytes: invalidByte, digest: "0".repeat(64) });
+    expect(invalidResult.success).toBe(false);
+    if (!invalidResult.success) {
+      expect(invalidResult.diagnostics).toEqual([
+        { code: "invalid-encoding", path: "", message: "Manifest is not valid UTF-8" },
+      ]);
+    }
+
+    const truncated = new Uint8Array(valid.length + 1);
+    truncated.set(valid, 0);
+    truncated.set([0xc3, 0x28], nameIndex);
+    truncated[truncated.length - 1] = valid[valid.length - 1]!;
+    const truncatedResult = parseManifestBytes({
+      bytes: truncated,
+      digest: "0".repeat(64),
+    });
+    expect(truncatedResult.success).toBe(false);
+    if (!truncatedResult.success) {
+      expect(truncatedResult.diagnostics[0]?.code).toBe("invalid-encoding");
+    }
+
+    const truncatedEof = new Uint8Array(valid.length + 2);
+    truncatedEof.set(valid, 0);
+    truncatedEof.set([0xe2, 0x82], valid.length);
+    const eofResult = parseManifestBytes({ bytes: truncatedEof, digest: "0".repeat(64) });
+    expect(eofResult.success).toBe(false);
+    if (!eofResult.success) {
+      expect(eofResult.diagnostics[0]?.code).toBe("invalid-encoding");
+    }
   });
 });

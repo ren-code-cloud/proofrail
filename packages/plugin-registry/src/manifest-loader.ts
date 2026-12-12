@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
+import { open, stat, type FileHandle } from "node:fs/promises";
 
 import {
   validatePluginManifestValue,
@@ -33,6 +33,32 @@ export type ManifestParseResult =
 
 function diagnostic(code: string, message: string, path = ""): RegistryDiagnostic {
   return { code, path, message };
+}
+
+export async function readBoundedBytes(
+  handle: FileHandle,
+  limit: number,
+): Promise<{ readonly exceeded: false; readonly bytes: Buffer } | { readonly exceeded: true }> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  const buffer = Buffer.alloc(4096);
+  for (;;) {
+    const allowed = limit + 1 - total;
+    if (allowed <= 1 && total > limit) {
+      return { exceeded: true };
+    }
+    const toRead = Math.min(buffer.length, Math.max(allowed, 1));
+    const { bytesRead } = await handle.read(buffer, 0, toRead, null);
+    if (bytesRead === 0) {
+      break;
+    }
+    total += bytesRead;
+    if (total > limit) {
+      return { exceeded: true };
+    }
+    chunks.push(Buffer.from(buffer.subarray(0, bytesRead)));
+  }
+  return { exceeded: false, bytes: Buffer.concat(chunks, total) };
 }
 
 export async function readManifestFile(manifestPath: string): Promise<ManifestReadResult> {
@@ -72,9 +98,9 @@ export async function readManifestFile(manifestPath: string): Promise<ManifestRe
       ],
     };
   }
-  let bytes: Uint8Array;
+  let handle: FileHandle;
   try {
-    bytes = new Uint8Array(await readFile(manifestPath));
+    handle = await open(manifestPath, "r");
   } catch (error) {
     return {
       success: false,
@@ -86,25 +112,61 @@ export async function readManifestFile(manifestPath: string): Promise<ManifestRe
       ],
     };
   }
-  if (bytes.byteLength > MAX_MANIFEST_BYTES) {
+  try {
+    const handleStats = await handle.stat();
+    if (!handleStats.isFile()) {
+      return {
+        success: false,
+        diagnostics: [
+          diagnostic(
+            "invalid-manifest-file-type",
+            `Manifest path "${manifestPath}" is not a regular file`,
+          ),
+        ],
+      };
+    }
+    const bounded = await readBoundedBytes(handle, MAX_MANIFEST_BYTES);
+    if (bounded.exceeded) {
+      return {
+        success: false,
+        diagnostics: [
+          diagnostic(
+            "manifest-size-exceeded",
+            `Manifest size exceeds the ${MAX_MANIFEST_BYTES}-byte limit`,
+          ),
+        ],
+      };
+    }
+    const bytes = new Uint8Array(bounded.bytes);
+    return {
+      success: true,
+      value: { bytes, digest: createHash("sha256").update(bytes).digest("hex") },
+    };
+  } catch (error) {
     return {
       success: false,
       diagnostics: [
         diagnostic(
-          "manifest-size-exceeded",
-          `Manifest size ${bytes.byteLength} bytes exceeds the ${MAX_MANIFEST_BYTES}-byte limit`,
+          "unreadable-file",
+          `Cannot read manifest file "${manifestPath}": ${error instanceof Error ? error.message : String(error)}`,
         ),
       ],
     };
+  } finally {
+    await handle.close().catch(() => undefined);
   }
-  return {
-    success: true,
-    value: { bytes, digest: createHash("sha256").update(bytes).digest("hex") },
-  };
 }
 
 export function parseManifestBytes(input: ManifestBytes): ManifestParseResult {
-  const text = new TextDecoder().decode(input.bytes);
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(input.bytes);
+  } catch {
+    return {
+      success: false,
+      diagnostics: [diagnostic("invalid-encoding", "Manifest is not valid UTF-8")],
+    };
+  }
   if (text.trim() === "") {
     return {
       success: false,
@@ -138,11 +200,12 @@ export function parseManifestBytes(input: ManifestBytes): ManifestParseResult {
     }));
     return { success: false, diagnostics };
   }
+  const bytesCopy = new Uint8Array(input.bytes);
   return {
     success: true,
     manifest: validated.value,
-    digest: input.digest,
-    bytes: input.bytes,
+    digest: createHash("sha256").update(bytesCopy).digest("hex"),
+    bytes: bytesCopy,
   };
 }
 
