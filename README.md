@@ -1,5 +1,3 @@
-# Proofrail
-
 <p align="center">
   <img src="assets/Proofrail%20Shield%20Logo.png" alt="Proofrail — Discover, Validate, Trust" width="520" />
 </p>
