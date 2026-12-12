@@ -8,11 +8,11 @@ import * as registryPublicApi from "./index.js";
 
 const srcDir = dirname(fileURLToPath(import.meta.url));
 
-const ALLOWED_RUNTIME_DEPENDENCIES = new Set(["@proofrail/plugin-sdk"]);
+const ALLOWED_RUNTIME_DEPENDENCIES = new Set(["@proofrail/plugin-sdk", "yaml"]);
+const ALLOWED_NODE_MODULES = new Set(["node:fs/promises", "node:path", "node:crypto"]);
 const FORBIDDEN_DEPENDENCIES = new Set([
   "@proofrail/core",
   "zod",
-  "yaml",
   "commander",
   "eslint",
   "fastify",
@@ -53,11 +53,17 @@ function rootPackageName(specifier: string): string {
 }
 
 describe("Registry package boundaries", () => {
-  it("runtime sources import only relative or @proofrail/plugin-sdk specifiers", () => {
+  it("runtime sources import only relative, SDK, yaml, or allowlisted node: specifiers", () => {
     const offenders: string[] = [];
     for (const file of sourceFiles(srcDir)) {
       for (const specifier of importSpecifiers(readFileSync(file, "utf8"))) {
         if (specifier.startsWith(".")) {
+          continue;
+        }
+        if (specifier.startsWith("node:")) {
+          if (!ALLOWED_NODE_MODULES.has(specifier)) {
+            offenders.push(`${file}: ${specifier}`);
+          }
           continue;
         }
         if (!ALLOWED_RUNTIME_DEPENDENCIES.has(rootPackageName(specifier))) {
@@ -68,13 +74,13 @@ describe("Registry package boundaries", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("declares only the workspace SDK dependency", () => {
+  it("declares only the workspace SDK and yaml dependencies", () => {
     const manifest = JSON.parse(readFileSync(join(srcDir, "..", "package.json"), "utf8")) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
     };
     const declared = Object.keys(manifest.dependencies ?? {});
-    expect(declared).toEqual(["@proofrail/plugin-sdk"]);
+    expect(declared).toEqual(["@proofrail/plugin-sdk", "yaml"]);
     expect(declared.filter((name) => FORBIDDEN_DEPENDENCIES.has(name))).toEqual([]);
     expect(
       Object.keys(manifest.devDependencies ?? {}).filter((name) =>
@@ -84,7 +90,15 @@ describe("Registry package boundaries", () => {
   });
 
   it("contains no process, database, network, or dynamic-loading APIs", () => {
-    const banned = ["node:child_process", "child_process", "node:net", "node:http", "import("];
+    const banned = [
+      "node:child_process",
+      "child_process",
+      "node:net",
+      "node:http",
+      "node:https",
+      "node:worker_threads",
+      "import(",
+    ];
     const offenders: string[] = [];
     for (const file of sourceFiles(srcDir)) {
       const source = readFileSync(file, "utf8");

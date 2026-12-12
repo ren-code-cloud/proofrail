@@ -98,3 +98,12 @@ export type RegistrationOutcome =
 export interface ResolutionFailure {
   readonly diagnostics: readonly RegistryDiagnostic[];
 }
+
+export type PluginLookupResult =
+  | { readonly status: "found"; readonly descriptor: RegisteredPluginDescriptor }
+  | { readonly status: "not-found"; readonly diagnostics: readonly RegistryDiagnostic[] };
+
+export interface RegistryDiscoveryResult {
+  readonly outcomes: readonly RegistrationOutcome[];
+  readonly diagnostics: readonly RegistryDiagnostic[];
+}

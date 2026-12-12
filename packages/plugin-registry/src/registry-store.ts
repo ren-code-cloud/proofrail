@@ -10,6 +10,7 @@ export interface StoredPluginRecord {
   descriptor: RegisteredPluginDescriptor;
   compatible: boolean;
   integrityValid: boolean;
+  configurationSchemaPath?: string;
 }
 
 function registryKey(pluginId: string, pluginVersion: string): string {
@@ -43,6 +44,26 @@ export class RegistryStore {
       return false;
     }
     this.#records.set(key, deepClone(record));
+    return true;
+  }
+
+  has(pluginId: string, pluginVersion: string): boolean {
+    return this.#records.has(registryKey(pluginId, pluginVersion));
+  }
+
+  get(pluginId: string, pluginVersion: string): StoredPluginRecord | undefined {
+    const record = this.#records.get(registryKey(pluginId, pluginVersion));
+    return record === undefined ? undefined : deepClone(record);
+  }
+
+  markRejected(pluginId: string, pluginVersion: string): boolean {
+    const key = registryKey(pluginId, pluginVersion);
+    const record = this.#records.get(key);
+    if (record === undefined) {
+      return false;
+    }
+    record.integrityValid = false;
+    record.descriptor = { ...record.descriptor, lifecycleState: "rejected" };
     return true;
   }
 

@@ -22,11 +22,13 @@ export type {
   DisabledPluginEntry,
   DiscoveryRoot,
   LifecycleState,
+  PluginLookupResult,
   PluginOrigin,
   RegisteredPluginCompatibility,
   RegisteredPluginDescriptor,
   RegistrationOutcome,
   RegistryDiagnostic,
+  RegistryDiscoveryResult,
   ResolutionFailure,
   ThirdPartyApprovalRecord,
 } from "./types.js";

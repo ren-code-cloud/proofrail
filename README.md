@@ -1,23 +1,70 @@
 # Proofrail
 
+<p align="center">
+  <img src="assets/Proofrail%20Shield%20and%20Rail%20Logo.png" alt="Proofrail — Discover, Validate, Trust" width="520" />
+</p>
+
+<p align="center">
+  <strong>Independent verification infrastructure for software development.</strong>
+</p>
+
+<p align="center">
+Discover • Validate • Trust
+</p>
+
 Proofrail is an extensible software verification platform that independently
 evaluates code changes, orchestrates automated quality checks, and provides
 evidence-based results for human developers and AI coding agents.
+
+**AI agents cannot declare their own work verified. Proofrail independently
+collects and evaluates the evidence.**
 
 > Trust what you verify.
 
 ## Status
 
-M1 (Repository Foundation) and M2 (Project Inspection and Configuration) are
-implemented: a pnpm-workspace monorepo with TypeScript, ESLint, Prettier,
-Vitest, and GitHub Actions CI, plus read-only project inspection, evidence-based
-check recommendations, Basic/Standard/Strict/Custom profiles, a versioned
-Zod-validated YAML configuration (`proofrail.yaml`), and a non-interactive
-initialization API in `@proofrail/core` that writes configuration only after an
-explicit check selection. Plugin SDK, execution engine, quality gates, and
-reporting do not exist yet — those are later milestones. See
+M1 (Repository Foundation), M2 (Project Inspection and Configuration), and
+the M3 plugin foundation are implemented: a pnpm-workspace monorepo with
+TypeScript, ESLint, Prettier, Vitest, and GitHub Actions CI, plus read-only
+project inspection, evidence-based check recommendations,
+Basic/Standard/Strict/Custom profiles, a versioned Zod-validated YAML
+configuration (`proofrail.yaml`), and a non-interactive initialization API in
+`@proofrail/core` that writes configuration only after an explicit check
+selection. `@proofrail/plugin-sdk` defines the versioned plugin contract
+(manifest, execution data, compatibility helpers), and
+`@proofrail/plugin-registry` discovers, validates, registers, and exactly
+resolves plugin metadata from explicitly configured roots without executing
+plugin code. The execution engine, quality gates, and reporting do not exist
+yet — those are later milestones. See
 `docs/blueprints/Proofrail_Implementation_Plan_v0.1.md` and
 `docs/milestones/M2-project-inspection-and-configuration.md`.
+
+## Core Principles
+
+- **Independent verification:** Verification results come from independently
+  executed checks, not agent self-reporting.
+- **Evidence first:** Every verification result should be supported by
+  recorded evidence.
+- **Security by design:** Plugin execution and untrusted project inputs must
+  be handled within explicit security boundaries.
+- **Transparent outcomes:** Passed, failed, errored, skipped, timed out, and
+  incomplete checks remain distinguishable.
+- **Human accountability:** Automated verification supports human decisions;
+  it does not replace them.
+
+## Brand Assets
+
+Official Proofrail visual assets are maintained in the [`assets/`](assets/)
+directory.
+
+| Asset                                | Intended use                                                         |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| `Proofrail Shield and Rail Logo.png` | Primary logo and README branding                                     |
+| `Proofrail Shield Logo.png`          | Compact brand identity, application icon, and other small placements |
+
+Use the version with a transparent background when placing the logo on
+different surfaces. Use the background version when the original dark
+presentation is desired.
 
 ## Prerequisites
 
@@ -53,12 +100,16 @@ pnpm build          # Build every workspace package
 package.json            Root manifest: scripts, pinned tooling, engines
 pnpm-workspace.yaml     Workspace membership (packages/*)
 tsconfig.base.json      Shared strict TypeScript settings
+assets/                 Official Proofrail brand assets (logos)
 packages/
   core/                 @proofrail/core — inspection, recommendations, profiles,
                           YAML configuration, initialization (M2)
+  plugin-sdk/           @proofrail/plugin-sdk — versioned plugin contract (M3)
+  plugin-registry/      @proofrail/plugin-registry — plugin discovery,
+                          registration, and exact resolution (M3)
 docs/
   PRD.md, SRS.md        Product and system requirements (read-only here)
-  adr/                  ADR-001..ADR-011
+  adr/                  ADR-001..ADR-012
   blueprints/           Implementation Plan
 .github/workflows/ci.yml  CI: install, format, lint, typecheck, test, build
 ```
@@ -68,8 +119,10 @@ at runtime; the core package's architecture test enforces that its sources
 import only relative or `node:` specifiers plus the allowlisted generic
 libraries mandated by ADR-006 (`zod` for schema validation, `yaml` for safe
 YAML parsing — neither executes project code). Dependency direction:
-apps/plugins (future) may depend on `@proofrail/core`; core must not depend
-upward.
+`@proofrail/plugin-registry` depends on `@proofrail/plugin-sdk` (a leaf
+package); neither depends on `@proofrail/core`, and core must not depend
+upward. Future apps/plugins will depend on the SDK (and, for composition,
+core/registry) without core depending on specific verification tools.
 
 ## CI
 
