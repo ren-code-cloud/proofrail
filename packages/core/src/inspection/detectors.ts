@@ -113,13 +113,16 @@ export function isTsconfigFileName(lowerName: string): boolean {
   return lowerName === "tsconfig.json" || /^tsconfig\.[^./]+\.json$/u.test(lowerName);
 }
 
-export function isProofrailConfigFileName(lowerName: string): boolean {
+export function isVeritheonConfigFileName(lowerName: string): boolean {
   return lowerName === "proofrail.yaml" || lowerName === "proofrail.yml";
 }
 
+/** @deprecated Use isVeritheonConfigFileName. */
+export const isProofrailConfigFileName = isVeritheonConfigFileName;
+
 export function isKnownProjectFileName(name: string): boolean {
   const lower = name.toLowerCase();
-  if (isTsconfigFileName(lower) || isProofrailConfigFileName(lower)) {
+  if (isTsconfigFileName(lower) || isVeritheonConfigFileName(lower)) {
     return true;
   }
   if (

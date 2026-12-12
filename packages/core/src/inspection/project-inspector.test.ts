@@ -68,7 +68,8 @@ describe("project inspection", () => {
     );
     expect(report.manifests).toContain("package.json");
     expect(report.git).toEqual({ detected: true, headRef: "refs/heads/main" });
-    expect(report.proofrailConfigFiles).toEqual([]);
+    expect(report.veritheonConfigFiles).toEqual([]);
+    expect(report.proofrailConfigFiles).toBe(report.veritheonConfigFiles);
 
     const typescript = report.capabilities.find((capability) => capability.id === "typescript");
     expect(typescript?.confidence).toBe("high");
@@ -205,12 +206,14 @@ describe("project inspection", () => {
     expect(report.diagnostics.some((d) => d.code === "invalid-git-head")).toBe(false);
   });
 
-  it("reports an existing Proofrail configuration without modifying it", async () => {
+  it("reports an existing VERITHEON configuration without modifying it", async () => {
     const project = await tempProject();
     await writeFile(join(project, "package.json"), "{}\n", "utf8");
     const configText = "version: 1\nverification:\n  required: [lint]\n";
     await writeFile(join(project, "proofrail.yaml"), configText, "utf8");
     const report = await inspectProject(project);
+    expect(report.veritheonConfigFiles).toEqual(["proofrail.yaml"]);
+    expect(report.proofrailConfigFiles).toBe(report.veritheonConfigFiles);
     expect(report.proofrailConfigFiles).toEqual(["proofrail.yaml"]);
     expect(await readFile(join(project, "proofrail.yaml"), "utf8")).toBe(configText);
   });

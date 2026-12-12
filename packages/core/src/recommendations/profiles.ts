@@ -1,6 +1,6 @@
 import {
   VERIFICATION_CHECK_IDS,
-  type ProofrailVerificationConfig,
+  type VeritheonVerificationConfig,
   type VerificationCheckId,
   type VerificationProfile,
 } from "../config/schema.js";
@@ -62,7 +62,7 @@ export function resolveVerificationForProfile(options: {
   profile: VerificationProfile;
   approvedRecommendations?: readonly VerificationRecommendation[];
   customVerification?: CustomVerificationSelection;
-}): ProofrailVerificationConfig {
+}): VeritheonVerificationConfig {
   const { profile } = options;
 
   if (profile === "custom") {

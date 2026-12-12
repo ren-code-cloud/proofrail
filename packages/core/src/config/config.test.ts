@@ -5,12 +5,32 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import * as coreApi from "../index.js";
 import {
+  findProofrailConfigFiles,
+  findVeritheonConfigFiles,
+} from "../initialization/initializer.js";
+import {
+  assertValidProofrailConfig,
+  assertValidVeritheonConfig,
   loadProofrailConfigFile,
+  loadVeritheonConfigFile,
   parseProofrailConfigYaml,
+  parseVeritheonConfigYaml,
   serializeProofrailConfig,
+  serializeVeritheonConfig,
 } from "./parse.js";
-import { ProofrailConfigError, formatConfigValidationIssues } from "./schema.js";
+import {
+  ProofrailConfigError,
+  VeritheonConfigError,
+  formatConfigValidationIssues,
+  proofrailConfigSchema,
+  validateProofrailConfigValue,
+  validateVeritheonConfigValue,
+  veritheonConfigSchema,
+  type ProofrailConfig,
+  type VeritheonConfig,
+} from "./schema.js";
 
 const tempDirs: string[] = [];
 
@@ -25,7 +45,7 @@ afterEach(async () => {
 });
 
 function failureMessages(text: string): string[] {
-  const result = parseProofrailConfigYaml(text);
+  const result = parseVeritheonConfigYaml(text);
   expect(result.success).toBe(false);
   if (result.success) {
     throw new Error("expected parse failure");
@@ -33,9 +53,9 @@ function failureMessages(text: string): string[] {
   return formatConfigValidationIssues(result.issues);
 }
 
-describe("Proofrail YAML configuration parsing", () => {
+describe("VERITHEON YAML configuration parsing", () => {
   it("parses a valid configuration", () => {
-    const result = parseProofrailConfigYaml(
+    const result = parseVeritheonConfigYaml(
       "version: 1\nprofile: strict\nverification:\n  required:\n    - lint\n    - typecheck\n  optional:\n    - format-check\n",
     );
     expect(result.success).toBe(true);
@@ -49,7 +69,7 @@ describe("Proofrail YAML configuration parsing", () => {
   });
 
   it("defaults profile to standard and optional checks to empty when omitted", () => {
-    const result = parseProofrailConfigYaml("version: 1\nverification:\n  required:\n    - lint\n");
+    const result = parseVeritheonConfigYaml("version: 1\nverification:\n  required:\n    - lint\n");
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.config.profile).toBe("standard");
@@ -61,7 +81,7 @@ describe("Proofrail YAML configuration parsing", () => {
     const srcDir = dirname(fileURLToPath(import.meta.url));
     const examplePath = join(srcDir, "..", "..", "..", "..", "examples", "proofrail.yaml");
     const text = await readFile(examplePath, "utf8");
-    const result = parseProofrailConfigYaml(text);
+    const result = parseVeritheonConfigYaml(text);
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.config.profile).toBe("standard");
@@ -76,7 +96,7 @@ describe("Proofrail YAML configuration parsing", () => {
   });
 
   it("distinguishes required from optional checks", () => {
-    const result = parseProofrailConfigYaml(
+    const result = parseVeritheonConfigYaml(
       "version: 1\nverification:\n  required: [lint]\n  optional: [build]\n",
     );
     expect(result.success).toBe(true);
@@ -156,7 +176,7 @@ describe("Proofrail YAML configuration parsing", () => {
 
   it("rejects YAML that exceeds the alias limit", () => {
     const aliases = Array.from({ length: 101 }, () => "*req").join(", ");
-    const result = parseProofrailConfigYaml(
+    const result = parseVeritheonConfigYaml(
       `version: 1\nverification:\n  required: &req [lint]\n  optional: [${aliases}]\n`,
     );
     expect(result.success).toBe(false);
@@ -175,10 +195,10 @@ describe("Proofrail YAML configuration parsing", () => {
     const dir = await tempDir();
     const path = join(dir, "proofrail.yaml");
     await writeFile(path, "version: 1\nverification:\n  required: [lint]\n", "utf8");
-    const loaded = await loadProofrailConfigFile(path);
+    const loaded = await loadVeritheonConfigFile(path);
     expect(loaded.success).toBe(true);
 
-    const missing = await loadProofrailConfigFile(join(dir, "absent.yaml"));
+    const missing = await loadVeritheonConfigFile(join(dir, "absent.yaml"));
     expect(missing.success).toBe(false);
     if (!missing.success) {
       expect(missing.issues[0]?.code).toBe("unreadable-file");
@@ -186,13 +206,13 @@ describe("Proofrail YAML configuration parsing", () => {
   });
 
   it("serializes a valid configuration that round-trips through the parser", () => {
-    const yaml = serializeProofrailConfig({
+    const yaml = serializeVeritheonConfig({
       version: 1,
       profile: "basic",
       verification: { required: ["unit-tests"], optional: ["lint"] },
     });
     expect(yaml).toContain("version: 1");
-    const reparsed = parseProofrailConfigYaml(yaml);
+    const reparsed = parseVeritheonConfigYaml(yaml);
     expect(reparsed.success).toBe(true);
     if (reparsed.success) {
       expect(reparsed.config.verification).toEqual({
@@ -204,11 +224,57 @@ describe("Proofrail YAML configuration parsing", () => {
 
   it("refuses to serialize an invalid configuration", () => {
     expect(() =>
-      serializeProofrailConfig({
+      serializeVeritheonConfig({
         version: 99,
         profile: "standard",
         verification: { required: ["lint"], optional: [] },
       }),
-    ).toThrowError(ProofrailConfigError);
+    ).toThrowError(VeritheonConfigError);
+  });
+});
+
+describe("VERITHEON / Proofrail API compatibility aliases", () => {
+  it("legacy functions and schema are the same implementations as canonical VERITHEON exports", () => {
+    expect(parseProofrailConfigYaml).toBe(parseVeritheonConfigYaml);
+    expect(loadProofrailConfigFile).toBe(loadVeritheonConfigFile);
+    expect(serializeProofrailConfig).toBe(serializeVeritheonConfig);
+    expect(assertValidProofrailConfig).toBe(assertValidVeritheonConfig);
+    expect(validateProofrailConfigValue).toBe(validateVeritheonConfigValue);
+    expect(proofrailConfigSchema).toBe(veritheonConfigSchema);
+    expect(findProofrailConfigFiles).toBe(findVeritheonConfigFiles);
+  });
+
+  it("package index re-exports canonical VERITHEON names identical to module implementations", () => {
+    expect(coreApi.parseVeritheonConfigYaml).toBe(parseVeritheonConfigYaml);
+    expect(coreApi.parseProofrailConfigYaml).toBe(parseVeritheonConfigYaml);
+    expect(coreApi.veritheonConfigSchema).toBe(veritheonConfigSchema);
+    expect(coreApi.VeritheonConfigError).toBe(VeritheonConfigError);
+    expect(coreApi.ProofrailConfigError).toBe(VeritheonConfigError);
+    expect(coreApi.findVeritheonConfigFiles).toBe(findVeritheonConfigFiles);
+    expect(coreApi.VERITHEON_VERSION).toBe(coreApi.PROOFRAIL_VERSION);
+    expect(coreApi.VERITHEON_CONFIG_VERSION).toBe(coreApi.PROOFRAIL_CONFIG_VERSION);
+  });
+
+  it("VeritheonConfig and ProofrailConfig types are interchangeable", () => {
+    const canonical: VeritheonConfig = {
+      version: 1,
+      profile: "standard",
+      verification: { required: [], optional: [] },
+    };
+    const legacy: ProofrailConfig = canonical;
+    expect(legacy).toBe(canonical);
+  });
+
+  it("ProofrailConfigError is the same constructor as VeritheonConfigError and preserves legacy .name", () => {
+    expect(ProofrailConfigError).toBe(VeritheonConfigError);
+    const error = new VeritheonConfigError([]);
+    expect(error).toBeInstanceOf(VeritheonConfigError);
+    expect(error).toBeInstanceOf(ProofrailConfigError);
+    expect(error.name).toBe("ProofrailConfigError");
+  });
+
+  it("errors thrown through canonical APIs match both error names", () => {
+    expect(() => serializeVeritheonConfig({ version: 99 })).toThrowError(ProofrailConfigError);
+    expect(() => assertValidVeritheonConfig({})).toThrowError(VeritheonConfigError);
   });
 });

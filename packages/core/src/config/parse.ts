@@ -3,24 +3,30 @@ import { readFile } from "node:fs/promises";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 
 import {
-  ProofrailConfigError,
-  proofrailConfigSchema,
+  VeritheonConfigError,
   toConfigValidationIssues,
-  validateProofrailConfigValue,
+  validateVeritheonConfigValue,
+  veritheonConfigSchema,
   type ConfigValidationIssue,
-  type ProofrailConfig,
+  type VeritheonConfig,
 } from "./schema.js";
 
-export type ParseProofrailConfigResult =
-  { success: true; config: ProofrailConfig } | { success: false; issues: ConfigValidationIssue[] };
+export type ParseVeritheonConfigResult =
+  { success: true; config: VeritheonConfig } | { success: false; issues: ConfigValidationIssue[] };
 
-export type LoadProofrailConfigResult = ParseProofrailConfigResult;
+/** @deprecated Use ParseVeritheonConfigResult. */
+export type ParseProofrailConfigResult = ParseVeritheonConfigResult;
 
-function failure(code: string, message: string): ParseProofrailConfigResult {
+export type LoadVeritheonConfigResult = ParseVeritheonConfigResult;
+
+/** @deprecated Use LoadVeritheonConfigResult. */
+export type LoadProofrailConfigResult = LoadVeritheonConfigResult;
+
+function failure(code: string, message: string): ParseVeritheonConfigResult {
   return { success: false, issues: [{ code, path: "", message }] };
 }
 
-export function parseProofrailConfigYaml(text: string): ParseProofrailConfigResult {
+export function parseVeritheonConfigYaml(text: string): ParseVeritheonConfigResult {
   if (text.trim() === "") {
     return failure(
       "empty",
@@ -44,10 +50,13 @@ export function parseProofrailConfigYaml(text: string): ParseProofrailConfigResu
     );
   }
 
-  return validateProofrailConfigValue(parsed);
+  return validateVeritheonConfigValue(parsed);
 }
 
-export async function loadProofrailConfigFile(path: string): Promise<LoadProofrailConfigResult> {
+/** @deprecated Use parseVeritheonConfigYaml. */
+export const parseProofrailConfigYaml = parseVeritheonConfigYaml;
+
+export async function loadVeritheonConfigFile(path: string): Promise<LoadVeritheonConfigResult> {
   let text: string;
   try {
     text = await readFile(path, "utf8");
@@ -55,21 +64,30 @@ export async function loadProofrailConfigFile(path: string): Promise<LoadProofra
     const detail = error instanceof Error ? error.message : String(error);
     return failure("unreadable-file", `Cannot read configuration file "${path}": ${detail}`);
   }
-  return parseProofrailConfigYaml(text);
+  return parseVeritheonConfigYaml(text);
 }
 
-export function serializeProofrailConfig(value: unknown): string {
-  const result = proofrailConfigSchema.safeParse(value);
+/** @deprecated Use loadVeritheonConfigFile. */
+export const loadProofrailConfigFile = loadVeritheonConfigFile;
+
+export function serializeVeritheonConfig(value: unknown): string {
+  const result = veritheonConfigSchema.safeParse(value);
   if (!result.success) {
-    throw new ProofrailConfigError(toConfigValidationIssues(result.error));
+    throw new VeritheonConfigError(toConfigValidationIssues(result.error));
   }
   return stringifyYaml(result.data, { indent: 2, lineWidth: 0 });
 }
 
-export function assertValidProofrailConfig(value: unknown): ProofrailConfig {
-  const result = validateProofrailConfigValue(value);
+/** @deprecated Use serializeVeritheonConfig. */
+export const serializeProofrailConfig = serializeVeritheonConfig;
+
+export function assertValidVeritheonConfig(value: unknown): VeritheonConfig {
+  const result = validateVeritheonConfigValue(value);
   if (!result.success) {
-    throw new ProofrailConfigError(result.issues);
+    throw new VeritheonConfigError(result.issues);
   }
   return result.config;
 }
+
+/** @deprecated Use assertValidVeritheonConfig. */
+export const assertValidProofrailConfig = assertValidVeritheonConfig;

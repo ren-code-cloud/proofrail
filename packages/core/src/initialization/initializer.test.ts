@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { loadProofrailConfigFile } from "../config/parse.js";
+import { loadVeritheonConfigFile } from "../config/parse.js";
 import type { VerificationCheckId } from "../config/schema.js";
 import { initializeProject } from "./initializer.js";
 
@@ -74,7 +74,7 @@ describe("project initialization", () => {
       });
       const written = await readFile(result.configPath, "utf8");
       expect(written).toBe(result.yaml);
-      const loaded = await loadProofrailConfigFile(result.configPath);
+      const loaded = await loadVeritheonConfigFile(result.configPath);
       expect(loaded.success).toBe(true);
     }
   });
@@ -106,7 +106,7 @@ describe("project initialization", () => {
       overwriteExisting: true,
     });
     expect(overwritten.status).toBe("created");
-    const loaded = await loadProofrailConfigFile(join(project, "proofrail.yaml"));
+    const loaded = await loadVeritheonConfigFile(join(project, "proofrail.yaml"));
     expect(loaded.success).toBe(true);
     if (loaded.success) {
       expect(loaded.config.verification.required).toEqual(["lint"]);
@@ -166,7 +166,7 @@ describe("project initialization", () => {
     });
     expect(result.status).toBe("created");
     expect(result.warnings.join(" ")).toContain("without supporting detection evidence");
-    const loaded = await loadProofrailConfigFile(join(project, "proofrail.yaml"));
+    const loaded = await loadVeritheonConfigFile(join(project, "proofrail.yaml"));
     expect(loaded.success).toBe(true);
   });
 
@@ -218,7 +218,7 @@ describe("project initialization", () => {
       initializeProject({ projectRoot: project, selectedChecks: ["lint"] }),
     ]);
     expect(results.map((result) => result.status).sort()).toEqual(["created", "existing-config"]);
-    const loaded = await loadProofrailConfigFile(join(project, "proofrail.yaml"));
+    const loaded = await loadVeritheonConfigFile(join(project, "proofrail.yaml"));
     expect(loaded.success).toBe(true);
     if (loaded.success) {
       expect(loaded.config.verification.required).toEqual(["lint"]);

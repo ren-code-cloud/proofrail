@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import {
   detectCapabilities,
   isKnownProjectFileName,
-  isProofrailConfigFileName,
+  isVeritheonConfigFileName,
 } from "./detectors.js";
 import { parsePackageJsonText } from "./manifest.js";
 import type { GitInspection, InspectionDiagnostic, InspectionReport } from "./types.js";
@@ -127,7 +127,7 @@ export async function inspectProject(projectRootInput: string): Promise<Inspecti
 
   const diagnostics: InspectionDiagnostic[] = [];
   const fileNames: string[] = [];
-  const proofrailConfigFiles: string[] = [];
+  const veritheonConfigFiles: string[] = [];
   const seenLowerNames = new Set<string>();
 
   for (const entry of entries) {
@@ -156,8 +156,8 @@ export async function inspectProject(projectRootInput: string): Promise<Inspecti
     }
     if (entry.isFile() || entry.isSymbolicLink()) {
       fileNames.push(entry.name);
-      if (isProofrailConfigFileName(lowerName)) {
-        proofrailConfigFiles.push(entry.name);
+      if (isVeritheonConfigFileName(lowerName)) {
+        veritheonConfigFiles.push(entry.name);
       }
     }
   }
@@ -190,6 +190,7 @@ export async function inspectProject(projectRootInput: string): Promise<Inspecti
     capabilities: detected.capabilities,
     diagnostics,
     git,
-    proofrailConfigFiles: proofrailConfigFiles.sort(),
+    veritheonConfigFiles: veritheonConfigFiles.sort(),
+    proofrailConfigFiles: veritheonConfigFiles,
   };
 }

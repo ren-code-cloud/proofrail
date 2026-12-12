@@ -39,5 +39,7 @@ export interface InspectionReport {
   capabilities: DetectedCapability[];
   diagnostics: InspectionDiagnostic[];
   git: GitInspection;
-  proofrailConfigFiles: string[];
+  veritheonConfigFiles: readonly string[];
+  /** @deprecated Use veritheonConfigFiles. Both fields reference the same array instance. */
+  proofrailConfigFiles: readonly string[];
 }

@@ -1,12 +1,18 @@
 import { z } from "zod";
 
-export const PROOFRAIL_CONFIG_VERSION = 1;
+export const VERITHEON_CONFIG_VERSION = 1;
+
+/** @deprecated Use VERITHEON_CONFIG_VERSION. */
+export const PROOFRAIL_CONFIG_VERSION = VERITHEON_CONFIG_VERSION;
 export const PROOFRAIL_CONFIG_FILE_NAME = "proofrail.yaml";
 export const PROOFRAIL_CONFIG_ALT_FILE_NAME = "proofrail.yml";
 
 export const VERIFICATION_PROFILES = ["basic", "standard", "strict", "custom"] as const;
 export type VerificationProfile = (typeof VERIFICATION_PROFILES)[number];
-export type ProofrailProfile = VerificationProfile;
+export type VeritheonProfile = VerificationProfile;
+
+/** @deprecated Use VeritheonProfile. */
+export type ProofrailProfile = VeritheonProfile;
 
 export const VERIFICATION_CHECK_IDS = [
   "lint",
@@ -40,13 +46,13 @@ function duplicateIssues(
   }
 }
 
-export const proofrailConfigSchema = z
+export const veritheonConfigSchema = z
   .strictObject({
-    version: z.literal(PROOFRAIL_CONFIG_VERSION, {
+    version: z.literal(VERITHEON_CONFIG_VERSION, {
       error: (issue) =>
         issue.input === undefined
-          ? `Missing configuration version; required; expected ${PROOFRAIL_CONFIG_VERSION}`
-          : `Unsupported configuration version ${JSON.stringify(issue.input)}; expected ${PROOFRAIL_CONFIG_VERSION}`,
+          ? `Missing configuration version; required; expected ${VERITHEON_CONFIG_VERSION}`
+          : `Unsupported configuration version ${JSON.stringify(issue.input)}; expected ${VERITHEON_CONFIG_VERSION}`,
     }),
     profile: z.enum(VERIFICATION_PROFILES).default("standard"),
     verification: z.strictObject({
@@ -68,8 +74,17 @@ export const proofrailConfigSchema = z
     }
   });
 
-export type ProofrailConfig = z.infer<typeof proofrailConfigSchema>;
-export type ProofrailVerificationConfig = ProofrailConfig["verification"];
+/** @deprecated Use veritheonConfigSchema. */
+export const proofrailConfigSchema = veritheonConfigSchema;
+
+export type VeritheonConfig = z.infer<typeof veritheonConfigSchema>;
+export type VeritheonVerificationConfig = VeritheonConfig["verification"];
+
+/** @deprecated Use VeritheonConfig. */
+export type ProofrailConfig = VeritheonConfig;
+
+/** @deprecated Use VeritheonVerificationConfig. */
+export type ProofrailVerificationConfig = VeritheonVerificationConfig;
 
 export interface ConfigValidationIssue {
   code: string;
@@ -103,18 +118,21 @@ export function formatConfigValidationIssues(issues: readonly ConfigValidationIs
   );
 }
 
-export function validateProofrailConfigValue(
+export function validateVeritheonConfigValue(
   value: unknown,
 ):
-  { success: true; config: ProofrailConfig } | { success: false; issues: ConfigValidationIssue[] } {
-  const result = proofrailConfigSchema.safeParse(value);
+  { success: true; config: VeritheonConfig } | { success: false; issues: ConfigValidationIssue[] } {
+  const result = veritheonConfigSchema.safeParse(value);
   if (result.success) {
     return { success: true, config: result.data };
   }
   return { success: false, issues: toConfigValidationIssues(result.error) };
 }
 
-export class ProofrailConfigError extends Error {
+/** @deprecated Use validateVeritheonConfigValue. */
+export const validateProofrailConfigValue = validateVeritheonConfigValue;
+
+export class VeritheonConfigError extends Error {
   readonly issues: ConfigValidationIssue[];
 
   constructor(issues: readonly ConfigValidationIssue[]) {
@@ -123,3 +141,6 @@ export class ProofrailConfigError extends Error {
     this.issues = [...issues];
   }
 }
+
+/** @deprecated Use VeritheonConfigError. */
+export const ProofrailConfigError = VeritheonConfigError;
