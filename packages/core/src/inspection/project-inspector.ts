@@ -2,10 +2,13 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import {
-  detectCapabilities,
-  isKnownProjectFileName,
-  isVeritheonConfigFileName,
-} from "./detectors.js";
+  PROOFRAIL_CONFIG_ALT_FILE_NAME,
+  PROOFRAIL_CONFIG_FILE_NAME,
+  VERITHEON_CONFIG_ALT_FILE_NAME,
+  VERITHEON_CONFIG_FILE_NAME,
+  VERITHEON_CONFIG_FILE_NAMES,
+} from "../config/schema.js";
+import { detectCapabilities, isKnownProjectFileName } from "./detectors.js";
 import { parsePackageJsonText } from "./manifest.js";
 import type { GitInspection, InspectionDiagnostic, InspectionReport } from "./types.js";
 
@@ -127,7 +130,6 @@ export async function inspectProject(projectRootInput: string): Promise<Inspecti
 
   const diagnostics: InspectionDiagnostic[] = [];
   const fileNames: string[] = [];
-  const veritheonConfigFiles: string[] = [];
   const seenLowerNames = new Set<string>();
 
   for (const entry of entries) {
@@ -156,9 +158,44 @@ export async function inspectProject(projectRootInput: string): Promise<Inspecti
     }
     if (entry.isFile() || entry.isSymbolicLink()) {
       fileNames.push(entry.name);
-      if (isVeritheonConfigFileName(lowerName)) {
-        veritheonConfigFiles.push(entry.name);
-      }
+    }
+  }
+
+  const veritheonConfigFiles = VERITHEON_CONFIG_FILE_NAMES.flatMap((name) => {
+    const actual = fileNames.find((fileName) => fileName.toLowerCase() === name);
+    return actual === undefined ? [] : [actual];
+  });
+  const canonicalNames = new Set<string>([
+    VERITHEON_CONFIG_FILE_NAME,
+    VERITHEON_CONFIG_ALT_FILE_NAME,
+  ]);
+  const legacyReplacement = new Map<string, string>([
+    [PROOFRAIL_CONFIG_FILE_NAME, VERITHEON_CONFIG_FILE_NAME],
+    [PROOFRAIL_CONFIG_ALT_FILE_NAME, VERITHEON_CONFIG_ALT_FILE_NAME],
+  ]);
+  const hasCanonicalConfig = veritheonConfigFiles.some((name) =>
+    canonicalNames.has(name.toLowerCase()),
+  );
+  const firstConfigFile = veritheonConfigFiles[0];
+  for (const name of veritheonConfigFiles) {
+    const replacement = legacyReplacement.get(name.toLowerCase());
+    if (replacement === undefined) {
+      continue;
+    }
+    if (hasCanonicalConfig && firstConfigFile !== undefined) {
+      diagnostics.push({
+        severity: "warning",
+        code: "legacy-config-ignored",
+        source: name,
+        message: `Legacy configuration file "${name}" is ignored in favor of "${firstConfigFile}"; remove "${name}" to silence this warning`,
+      });
+    } else {
+      diagnostics.push({
+        severity: "warning",
+        code: "deprecated-config-filename",
+        source: name,
+        message: `Configuration file "${name}" is deprecated; rename it to "${replacement}"`,
+      });
     }
   }
 
@@ -190,7 +227,7 @@ export async function inspectProject(projectRootInput: string): Promise<Inspecti
     capabilities: detected.capabilities,
     diagnostics,
     git,
-    veritheonConfigFiles: veritheonConfigFiles.sort(),
+    veritheonConfigFiles,
     proofrailConfigFiles: veritheonConfigFiles,
   };
 }

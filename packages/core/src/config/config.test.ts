@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it } from "vitest";
 
 import * as coreApi from "../index.js";
 import {
@@ -19,6 +19,8 @@ import {
   parseVeritheonConfigYaml,
   serializeProofrailConfig,
   serializeVeritheonConfig,
+  type LoadProofrailConfigResult,
+  type LoadVeritheonConfigResult,
 } from "./parse.js";
 import {
   ProofrailConfigError,
@@ -79,7 +81,7 @@ describe("VERITHEON YAML configuration parsing", () => {
 
   it("parses the documented example configuration", async () => {
     const srcDir = dirname(fileURLToPath(import.meta.url));
-    const examplePath = join(srcDir, "..", "..", "..", "..", "examples", "proofrail.yaml");
+    const examplePath = join(srcDir, "..", "..", "..", "..", "examples", "veritheon.yaml");
     const text = await readFile(examplePath, "utf8");
     const result = parseVeritheonConfigYaml(text);
     expect(result.success).toBe(true);
@@ -193,15 +195,96 @@ describe("VERITHEON YAML configuration parsing", () => {
 
   it("loads a configuration file and reports unreadable files without throwing", async () => {
     const dir = await tempDir();
-    const path = join(dir, "proofrail.yaml");
+    const path = join(dir, "veritheon.yaml");
     await writeFile(path, "version: 1\nverification:\n  required: [lint]\n", "utf8");
     const loaded = await loadVeritheonConfigFile(path);
     expect(loaded.success).toBe(true);
+    expect(loaded.warnings).toEqual([]);
 
     const missing = await loadVeritheonConfigFile(join(dir, "absent.yaml"));
     expect(missing.success).toBe(false);
+    expect(missing.warnings).toEqual([]);
     if (!missing.success) {
       expect(missing.issues[0]?.code).toBe("unreadable-file");
+    }
+  });
+
+  it.each(["veritheon.yaml", "veritheon.yml"])(
+    "loads canonical %s without warnings",
+    async (name) => {
+      const dir = await tempDir();
+      const path = join(dir, name);
+      await writeFile(path, "version: 1\nverification:\n  required: [lint]\n", "utf8");
+      const loaded = await loadVeritheonConfigFile(path);
+      expect(loaded.success).toBe(true);
+      expect(loaded.warnings).toEqual([]);
+      if (loaded.success) {
+        expect(loaded.config.verification.required).toEqual(["lint"]);
+      }
+    },
+  );
+
+  it.each([
+    ["proofrail.yaml", "veritheon.yaml"],
+    ["proofrail.yml", "veritheon.yml"],
+  ])("loads legacy %s with a deprecation warning naming %s", async (name, replacement) => {
+    const dir = await tempDir();
+    const path = join(dir, name);
+    await writeFile(path, "version: 1\nverification:\n  required: [lint]\n", "utf8");
+    const loaded = await loadVeritheonConfigFile(path);
+    expect(loaded.success).toBe(true);
+    expect(loaded.warnings).toEqual([
+      {
+        code: "deprecated-config-filename",
+        message: expect.stringContaining(`rename it to "${replacement}"`),
+      },
+    ]);
+    expect(loaded.warnings[0]?.message).toContain(name);
+  });
+
+  it("carries the deprecation warning on a failed legacy load", async () => {
+    const dir = await tempDir();
+    const path = join(dir, "proofrail.yaml");
+    await writeFile(path, "version: 2\nverification:\n  required: [lint]\n", "utf8");
+    const loaded = await loadVeritheonConfigFile(path);
+    expect(loaded.success).toBe(false);
+    expect(loaded.warnings).toEqual([
+      expect.objectContaining({ code: "deprecated-config-filename" }),
+    ]);
+    if (!loaded.success) {
+      expect(loaded.issues.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("does not fall back to a legacy config when the canonical config is invalid", async () => {
+    const dir = await tempDir();
+    await writeFile(
+      join(dir, "veritheon.yaml"),
+      "version: 2\nverification:\n  required: [lint]\n",
+      "utf8",
+    );
+    await writeFile(
+      join(dir, "proofrail.yaml"),
+      "version: 1\nverification:\n  required: [lint]\n",
+      "utf8",
+    );
+    const discovered = await findVeritheonConfigFiles(dir);
+    expect(discovered.map((path) => path.split(/[\\/]/u).at(-1))).toEqual([
+      "veritheon.yaml",
+      "proofrail.yaml",
+    ]);
+    const first = discovered[0];
+    expect(first).toBeDefined();
+    if (first === undefined) {
+      throw new Error("expected a discovered canonical config");
+    }
+    const loaded = await loadVeritheonConfigFile(first);
+    expect(loaded.success).toBe(false);
+    expect(loaded.warnings).toEqual([]);
+    if (!loaded.success) {
+      expect(loaded.issues.map((issue) => issue.message).join(" ")).toContain(
+        "Unsupported configuration version",
+      );
     }
   });
 
@@ -253,6 +336,20 @@ describe("VERITHEON / Proofrail API compatibility aliases", () => {
     expect(coreApi.findVeritheonConfigFiles).toBe(findVeritheonConfigFiles);
     expect(coreApi.VERITHEON_VERSION).toBe(coreApi.PROOFRAIL_VERSION);
     expect(coreApi.VERITHEON_CONFIG_VERSION).toBe(coreApi.PROOFRAIL_CONFIG_VERSION);
+    expect(coreApi.VERITHEON_CONFIG_FILE_NAME).toBe("veritheon.yaml");
+    expect(coreApi.VERITHEON_CONFIG_ALT_FILE_NAME).toBe("veritheon.yml");
+    expect(coreApi.PROOFRAIL_CONFIG_FILE_NAME).toBe("proofrail.yaml");
+    expect(coreApi.PROOFRAIL_CONFIG_ALT_FILE_NAME).toBe("proofrail.yml");
+    expect(coreApi.VERITHEON_CONFIG_FILE_NAMES).toEqual([
+      "veritheon.yaml",
+      "veritheon.yml",
+      "proofrail.yaml",
+      "proofrail.yml",
+    ]);
+  });
+
+  it("LoadProofrailConfigResult is identical to LoadVeritheonConfigResult", () => {
+    expectTypeOf<LoadProofrailConfigResult>().toEqualTypeOf<LoadVeritheonConfigResult>();
   });
 
   it("VeritheonConfig and ProofrailConfig types are interchangeable", () => {

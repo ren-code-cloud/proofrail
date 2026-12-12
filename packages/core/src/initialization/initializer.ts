@@ -2,8 +2,8 @@ import { stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import {
-  PROOFRAIL_CONFIG_ALT_FILE_NAME,
-  PROOFRAIL_CONFIG_FILE_NAME,
+  VERITHEON_CONFIG_FILE_NAME,
+  VERITHEON_CONFIG_FILE_NAMES,
   VERITHEON_CONFIG_VERSION,
   VERIFICATION_CHECK_IDS,
   formatConfigValidationIssues,
@@ -68,7 +68,7 @@ export type InitializationResult =
 export async function findVeritheonConfigFiles(projectRoot: string): Promise<string[]> {
   const root = resolve(projectRoot);
   const found: string[] = [];
-  for (const name of [PROOFRAIL_CONFIG_FILE_NAME, PROOFRAIL_CONFIG_ALT_FILE_NAME]) {
+  for (const name of VERITHEON_CONFIG_FILE_NAMES) {
     try {
       await stat(join(root, name));
       found.push(join(root, name));
@@ -117,7 +117,7 @@ export async function initializeProject(
 ): Promise<InitializationResult> {
   const profile: VerificationProfile = options.profile ?? "standard";
   const projectRoot = resolve(options.projectRoot);
-  const configPath = join(projectRoot, PROOFRAIL_CONFIG_FILE_NAME);
+  const configPath = join(projectRoot, VERITHEON_CONFIG_FILE_NAME);
 
   let inspection: InspectionReport;
   try {

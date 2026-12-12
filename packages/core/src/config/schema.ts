@@ -4,8 +4,19 @@ export const VERITHEON_CONFIG_VERSION = 1;
 
 /** @deprecated Use VERITHEON_CONFIG_VERSION. */
 export const PROOFRAIL_CONFIG_VERSION = VERITHEON_CONFIG_VERSION;
+export const VERITHEON_CONFIG_FILE_NAME = "veritheon.yaml";
+export const VERITHEON_CONFIG_ALT_FILE_NAME = "veritheon.yml";
+/** Legacy file name, still recognized for discovery and loading. */
 export const PROOFRAIL_CONFIG_FILE_NAME = "proofrail.yaml";
+/** Legacy file name, still recognized for discovery and loading. */
 export const PROOFRAIL_CONFIG_ALT_FILE_NAME = "proofrail.yml";
+/** All recognized configuration file names in canonical precedence order. */
+export const VERITHEON_CONFIG_FILE_NAMES = [
+  VERITHEON_CONFIG_FILE_NAME,
+  VERITHEON_CONFIG_ALT_FILE_NAME,
+  PROOFRAIL_CONFIG_FILE_NAME,
+  PROOFRAIL_CONFIG_ALT_FILE_NAME,
+] as const;
 
 export const VERIFICATION_PROFILES = ["basic", "standard", "strict", "custom"] as const;
 export type VerificationProfile = (typeof VERIFICATION_PROFILES)[number];

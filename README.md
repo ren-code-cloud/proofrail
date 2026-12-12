@@ -22,8 +22,9 @@ the M3 plugin foundation are implemented: a pnpm-workspace monorepo with
 TypeScript, ESLint, Prettier, Vitest, and GitHub Actions CI, plus read-only
 project inspection, evidence-based check recommendations,
 Basic/Standard/Strict/Custom profiles, a versioned Zod-validated YAML
-configuration (`proofrail.yaml`), and a non-interactive initialization API in
-`@veritheon/core` that writes configuration only after an explicit check
+configuration (`veritheon.yaml`, with legacy `proofrail.yaml`/`proofrail.yml`
+still accepted), and a non-interactive initialization API in `@veritheon/core`
+that writes configuration only after an explicit check
 selection. `@veritheon/plugin-sdk` defines the versioned plugin contract
 (manifest, execution data, compatibility helpers), and
 `@veritheon/plugin-registry` discovers, validates, registers, and exactly
