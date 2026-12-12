@@ -25,8 +25,9 @@ Future extensions described in these ADRs are not automatically MVP commitments.
 
 | [ADR-011](ADR-011-tooling-baseline.md)               | Tooling Baseline                                 | Accepted | pnpm, Node.js >=26, license deferred (private), Linux + Windows CI   |
 | [ADR-012](ADR-012-plugin-sdk-manifest-and-registry.md) | Plugin SDK and Registry Boundaries             | Accepted | Separate leaf Plugin SDK and in-memory Registry; first-party trust default for bundled plugins, explicit user/org approval for third-party plugins |
+| [ADR-013](ADR-013-veritheon-rebrand.md)             | Product Rebrand to VERITHEON                   | Accepted | Phased rename to VERITHEON with backward-compatible transition; historical records preserved |
 
-ADR-001 through ADR-010 were made on 2026-12-10. ADR-011 was added during M1. ADR-012 was added for M3 (Plugin SDK and Registry).
+ADR-001 through ADR-010 were made on 2026-12-10. ADR-011 was added during M1. ADR-012 was added for M3 (Plugin SDK and Registry). ADR-013 was added for the Proofrail → VERITHEON rebrand.
 
 ## Cross-decision principles
 
