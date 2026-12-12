@@ -1,15 +1,11 @@
 # Proofrail
 
 <p align="center">
-  <img src="assets/Proofrail%20Shield%20and%20Rail%20Logo.png" alt="Proofrail — Discover, Validate, Trust" width="520" />
+  <img src="assets/Proofrail%20Shield%20Logo.png" alt="Proofrail — Discover, Validate, Trust" width="520" />
 </p>
 
 <p align="center">
   <strong>Independent verification infrastructure for software development.</strong>
-</p>
-
-<p align="center">
-Discover • Validate • Trust
 </p>
 
 Proofrail is an extensible software verification platform that independently
@@ -57,10 +53,10 @@ yet — those are later milestones. See
 Official Proofrail visual assets are maintained in the [`assets/`](assets/)
 directory.
 
-| Asset                                | Intended use                                                         |
-| ------------------------------------ | -------------------------------------------------------------------- |
-| `Proofrail Shield and Rail Logo.png` | Primary logo and README branding                                     |
-| `Proofrail Shield Logo.png`          | Compact brand identity, application icon, and other small placements |
+| Asset                                | Intended use                                              |
+| ------------------------------------ | --------------------------------------------------------- |
+| `Proofrail Shield Logo.png`          | Primary logo and README branding (transparent background) |
+| `Proofrail Shield and Rail Logo.png` | Original dark-background presentation                     |
 
 Use the version with a transparent background when placing the logo on
 different surfaces. Use the background version when the original dark
