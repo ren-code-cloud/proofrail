@@ -182,7 +182,9 @@ The current (and, in M3, only supported) SDK execution contract version is **`1.
 
 Every plugin candidate must contain:
 
-`proofrail.plugin.yaml`
+`veritheon.plugin.yaml`
+
+`proofrail.plugin.yaml` is accepted as a deprecated legacy filename for compatibility. Discovery probes `veritheon.plugin.yaml` first; only when it is absent does discovery probe `proofrail.plugin.yaml`. When both files exist, `veritheon.plugin.yaml` wins and the legacy file is ignored with a diagnostic. When only the legacy file exists and is used, discovery reports a deprecation diagnostic naming the legacy file and its canonical replacement. A candidate whose canonical file exists but is invalid or unreadable is rejected on that basis; discovery must not fall back to the legacy file.
 
 ### 5.2 Example manifest
 

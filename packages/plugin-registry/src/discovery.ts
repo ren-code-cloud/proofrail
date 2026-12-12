@@ -1,7 +1,11 @@
-import { readdir, stat } from "node:fs/promises";
+import { lstat, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
-import { PLUGIN_MANIFEST_FILE_NAME } from "@veritheon/plugin-sdk";
+import {
+  LEGACY_PLUGIN_MANIFEST_FILE_NAME,
+  PLUGIN_MANIFEST_FILE_NAME,
+  PLUGIN_MANIFEST_FILE_NAMES,
+} from "@veritheon/plugin-sdk";
 
 import { canonicalPath, isWithinDirectory } from "./containment.js";
 import type { CandidateSource, DiscoveryRoot, RegistryDiagnostic } from "./types.js";
@@ -13,6 +17,32 @@ export interface DiscoveryResult {
 
 function compareCodePoints(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+type ManifestProbe =
+  | { readonly kind: "present" }
+  | { readonly kind: "absent" }
+  | { readonly kind: "error"; readonly error: unknown };
+
+async function probeManifestEntry(probedPath: string): Promise<ManifestProbe> {
+  try {
+    await lstat(probedPath);
+    return { kind: "present" };
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? (error as { readonly code: unknown }).code
+        : undefined;
+    return code === "ENOENT" ? { kind: "absent" } : { kind: "error", error };
+  }
+}
+
+function unreadableManifestDiagnostic(probedPath: string, error: unknown): RegistryDiagnostic {
+  return {
+    code: "unreadable-manifest",
+    path: probedPath,
+    message: `Cannot inspect plugin manifest "${probedPath}": ${error instanceof Error ? error.message : String(error)}`,
+  };
 }
 
 export async function discoverCandidates(
@@ -106,22 +136,58 @@ export async function discoverCandidates(
         continue;
       }
 
-      const manifestPath = join(entryPath, PLUGIN_MANIFEST_FILE_NAME);
-      const manifestStats = await stat(manifestPath).catch(() => undefined);
-      if (manifestStats === undefined) {
+      let selectedManifestPath: string | undefined;
+      let probeFailed = false;
+      for (const fileName of PLUGIN_MANIFEST_FILE_NAMES) {
+        const probedPath = join(entryPath, fileName);
+        const probe = await probeManifestEntry(probedPath);
+        if (probe.kind === "present") {
+          selectedManifestPath = probedPath;
+          break;
+        }
+        if (probe.kind === "error") {
+          diagnostics.push(unreadableManifestDiagnostic(probedPath, probe.error));
+          probeFailed = true;
+          break;
+        }
+      }
+      if (probeFailed) {
+        continue;
+      }
+      if (selectedManifestPath === undefined) {
         diagnostics.push({
           code: "missing-manifest",
-          path: manifestPath,
-          message: `Candidate directory "${entryPath}" does not contain ${PLUGIN_MANIFEST_FILE_NAME}`,
+          path: join(entryPath, PLUGIN_MANIFEST_FILE_NAME),
+          message: `Candidate directory "${entryPath}" does not contain ${PLUGIN_MANIFEST_FILE_NAME} or ${LEGACY_PLUGIN_MANIFEST_FILE_NAME}`,
         });
         continue;
+      }
+
+      if (selectedManifestPath === join(entryPath, PLUGIN_MANIFEST_FILE_NAME)) {
+        const legacyManifestPath = join(entryPath, LEGACY_PLUGIN_MANIFEST_FILE_NAME);
+        const legacyProbe = await probeManifestEntry(legacyManifestPath);
+        if (legacyProbe.kind === "present") {
+          diagnostics.push({
+            code: "legacy-manifest-ignored",
+            path: legacyManifestPath,
+            message: `Legacy plugin manifest "${LEGACY_PLUGIN_MANIFEST_FILE_NAME}" in candidate directory "${entryPath}" is ignored in favor of "${PLUGIN_MANIFEST_FILE_NAME}"`,
+          });
+        } else if (legacyProbe.kind === "error") {
+          diagnostics.push(unreadableManifestDiagnostic(legacyManifestPath, legacyProbe.error));
+        }
+      } else {
+        diagnostics.push({
+          code: "deprecated-manifest-filename",
+          path: selectedManifestPath,
+          message: `Plugin manifest file "${LEGACY_PLUGIN_MANIFEST_FILE_NAME}" in candidate directory "${entryPath}" is deprecated; rename it to "${PLUGIN_MANIFEST_FILE_NAME}"`,
+        });
       }
 
       candidates.push({
         rootKind: root.kind,
         discoveryRoot: root.path,
         pluginRoot: entryPath,
-        manifestPath,
+        manifestPath: selectedManifestPath,
       });
     }
   }

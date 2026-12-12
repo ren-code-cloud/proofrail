@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { validatePluginManifestValue, type PluginManifest } from "./manifest.js";
+import {
+  LEGACY_PLUGIN_MANIFEST_FILE_NAME,
+  PLUGIN_MANIFEST_FILE_NAME,
+  PLUGIN_MANIFEST_FILE_NAMES,
+  PLUGIN_MANIFEST_VERSION,
+  validatePluginManifestValue,
+  type PluginManifest,
+} from "./manifest.js";
 
 function validManifest(): PluginManifest {
   return {
@@ -29,6 +36,13 @@ function issuesOf(manifest: unknown): string[] {
 }
 
 describe("plugin manifest schema", () => {
+  it("exports canonical and legacy manifest filenames in precedence order", () => {
+    expect(PLUGIN_MANIFEST_FILE_NAME).toBe("veritheon.plugin.yaml");
+    expect(LEGACY_PLUGIN_MANIFEST_FILE_NAME).toBe("proofrail.plugin.yaml");
+    expect(PLUGIN_MANIFEST_FILE_NAMES).toEqual(["veritheon.plugin.yaml", "proofrail.plugin.yaml"]);
+    expect(PLUGIN_MANIFEST_VERSION).toBe(1);
+  });
+
   it("accepts a complete valid manifest", () => {
     const result = validatePluginManifestValue(validManifest());
     expect(result.success).toBe(true);

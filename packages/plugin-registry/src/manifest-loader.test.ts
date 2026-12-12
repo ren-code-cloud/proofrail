@@ -53,8 +53,12 @@ function manifestYaml(overrides: Record<string, string> = {}): string {
   ].join("\n");
 }
 
-async function writeManifest(dir: string, text: string): Promise<string> {
-  const path = join(dir, "proofrail.plugin.yaml");
+async function writeManifest(
+  dir: string,
+  text: string,
+  fileName = "proofrail.plugin.yaml",
+): Promise<string> {
+  const path = join(dir, fileName);
   await writeFile(path, text, "utf8");
   return path;
 }
@@ -220,6 +224,46 @@ describe("manifest loader", () => {
     if (mutated.success) {
       expect(mutated.digest).toBe(createHash("sha256").update(bytes).digest("hex"));
       expect(mutated.digest).not.toBe(digest);
+    }
+  });
+
+  it("applies identical security checks under canonical and legacy filenames", async () => {
+    for (const fileName of ["veritheon.plugin.yaml", "proofrail.plugin.yaml"] as const) {
+      const oversizedDir = await tempDir();
+      const oversizedPath = await writeManifest(oversizedDir, "x".repeat(70_000), fileName);
+      const oversized = await readManifestFile(oversizedPath);
+      expect(oversized.success, fileName).toBe(false);
+      if (!oversized.success) {
+        expect(oversized.diagnostics[0]?.code, fileName).toBe("manifest-size-exceeded");
+      }
+
+      const utf8Dir = await tempDir();
+      const utf8Path = join(utf8Dir, fileName);
+      const corrupted = Buffer.from(manifestYaml(), "utf8");
+      corrupted[manifestYaml().indexOf("Vitest")] = 0xff;
+      await writeFile(utf8Path, corrupted);
+      const utf8 = await loadPluginManifest(utf8Path);
+      expect(utf8.success, fileName).toBe(false);
+      if (!utf8.success) {
+        expect(utf8.diagnostics[0]?.code, fileName).toBe("invalid-encoding");
+      }
+
+      const schemaDir = await tempDir();
+      const schemaPath = await writeManifest(
+        schemaDir,
+        manifestYaml({ contractVersion: ">=1.0.0" }),
+        fileName,
+      );
+      expect((await loadPluginManifest(schemaPath)).success, fileName).toBe(false);
+
+      const digestDir = await tempDir();
+      const text = manifestYaml();
+      const digestPath = await writeManifest(digestDir, text, fileName);
+      const loaded = await loadPluginManifest(digestPath);
+      expect(loaded.success, fileName).toBe(true);
+      if (loaded.success) {
+        expect(loaded.digest, fileName).toBe(createHash("sha256").update(text).digest("hex"));
+      }
     }
   });
 

@@ -53,7 +53,7 @@ interface Fixture {
   readonly registry: PluginRegistry;
 }
 
-async function registeredOfficial(): Promise<Fixture> {
+async function registeredOfficial(manifestFileName = "proofrail.plugin.yaml"): Promise<Fixture> {
   const base = await tempRoot();
   const root = join(base, "plugins");
   const pluginDir = join(root, "vitest");
@@ -66,7 +66,7 @@ async function registeredOfficial(): Promise<Fixture> {
     "utf8",
   );
   await writeFile(join(pluginDir, "schemas", "config.schema.json"), "{}\n", "utf8");
-  const manifestPath = join(pluginDir, "proofrail.plugin.yaml");
+  const manifestPath = join(pluginDir, manifestFileName);
   await writeFile(manifestPath, manifestText(), "utf8");
   const registry = new PluginRegistry({
     coreVersion: "0.2.0",
@@ -86,6 +86,19 @@ describe("exact resolution and revalidation", () => {
     const resolved = await fixture.registry.resolveExact("org.example.vitest", "1.0.0");
     expect("id" in resolved && resolved.id).toBe("org.example.vitest");
     await expect(access(fixture.markerPath)).rejects.toThrow();
+  });
+
+  it("revalidates a canonically-named manifest and terminally rejects after tampering", async () => {
+    const fixture = await registeredOfficial("veritheon.plugin.yaml");
+    expect(fixture.manifestPath.endsWith("veritheon.plugin.yaml")).toBe(true);
+    const resolved = await fixture.registry.resolveExact("org.example.vitest", "1.0.0");
+    expect("id" in resolved && resolved.id).toBe("org.example.vitest");
+
+    const changed = manifestText().replace("name: Test Plugin", "name: Tampered Plugin");
+    await writeFile(fixture.manifestPath, changed, "utf8");
+    const failed = await fixture.registry.resolveExact("org.example.vitest", "1.0.0");
+    expect("diagnostics" in failed).toBe(true);
+    expect(fixture.registry.list()[0]?.lifecycleState).toBe("rejected");
   });
 
   it("fails for unknown identity or version without changing state", async () => {
