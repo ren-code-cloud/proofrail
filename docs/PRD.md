@@ -1,8 +1,8 @@
-# Proofrail --- Product Requirements Document (PRD)
+# VERITHEON --- Product Requirements Document (PRD)
 
 **Document version:** 0.2\
 **Status:** Draft --- expanded with Trust Pyramid and test-integrity requirements\
-**Product name:** Proofrail\
+**Product name:** VERITHEON\
 **Product category:** AI Software Verification Infrastructure\
 **Brand personality:** Enterprise\
 **Product scope:** Extensible software verification platform\
@@ -12,18 +12,18 @@
 
 ## 1. Executive Summary
 
-Proofrail is an extensible software verification platform that
+VERITHEON is an extensible software verification platform that
 independently evaluates code changes, orchestrates automated quality
 checks, and provides evidence-based results for human developers and AI
 coding agents.
 
 AI coding agents can generate and modify software quickly, but generated
 code may contain defects, security vulnerabilities, regressions,
-incomplete tests, or violations of project conventions. Proofrail
+incomplete tests, or violations of project conventions. VERITHEON
 addresses this problem by providing a consistent verification layer
 between code generation and code acceptance.
 
-Proofrail does not replace established testing and analysis tools. It
+VERITHEON does not replace established testing and analysis tools. It
 orchestrates them through a common plugin interface, standardizes their
 results, applies configurable quality policies, and produces traceable
 verification reports.
@@ -60,7 +60,7 @@ agents, programming languages, repositories, and testing frameworks.
   and incomplete checks must remain distinguishable.
 - **Tool interoperability:** Reuse established testing and analysis
   tools rather than reimplementing them unnecessarily.
-- **Human accountability:** Proofrail informs engineering decisions;
+- **Human accountability:** VERITHEON informs engineering decisions;
   it does not guarantee defect-free software.
 - **Executable documentation:** Critical requirements and invariants
   should be represented by tests, types, schemas, policies, and
@@ -86,7 +86,7 @@ Traditional testing and code-quality tools address many of these
 concerns, but engineering teams often need to configure, execute,
 interpret, and combine multiple tools independently.
 
-Proofrail aims to unify verification execution, result normalization,
+VERITHEON aims to unify verification execution, result normalization,
 policy evaluation, and agent feedback into one platform.
 
 ## 4. Target Users and Stakeholders
@@ -145,35 +145,35 @@ and controlled environments
 
 ## 6. Product Structure
 
-Proofrail is organized into four product areas.
+VERITHEON is organized into four product areas.
 
-### 6.1 Proofrail Core
+### 6.1 VERITHEON Core
 
 Responsible for: - Verification orchestration. - Plugin discovery and
 registration. - Execution coordination. - Result aggregation. - Quality
 gate evaluation. - Common configuration and interfaces.
 
-### 6.2 Proofrail Agents
+### 6.2 VERITHEON Agents
 
 Responsible for integrations with: - OpenAI Codex. - Claude Code. -
 Other compatible coding agents. - Custom agent clients through the CLI
 or API.
 
-### 6.3 Proofrail Suites
+### 6.3 VERITHEON Suites
 
 Provides verification capabilities through plugins: - Code quality and
 linting. - Unit and integration testing. - Browser and acceptance
 testing. - Security analysis. - Dependency analysis. - Performance and
 mutation testing. - Organization-specific checks.
 
-### 6.4 Proofrail Insights
+### 6.4 VERITHEON Insights
 
 Responsible for: - Verification reports. - Execution history. - Quality
 trends. - Findings and evidence. - Future dashboards and analytics.
 
 ## 7. Verification Lifecycle
 
-Proofrail's long-term scope covers four lifecycle stages.
+VERITHEON's long-term scope covers four lifecycle stages.
 
 ### 7.1 Stage 1 --- Pre-production
 
@@ -266,7 +266,7 @@ capability will be delivered in the MVP.
 
 ## 7.5 Trust Pyramid
 
-Proofrail shall use the Trust Pyramid as a guiding model for building
+VERITHEON shall use the Trust Pyramid as a guiding model for building
 confidence in AI-assisted software changes. The pyramid is ordered from
 broad foundational practices to increasingly focused and human-dependent
 review. Lower layers should provide repeatable, scalable checks; higher
@@ -277,7 +277,7 @@ The diagram's downward cost arrow indicates that the narrower upper
 layers generally require more focused effort and human attention. It is
 a conceptual model, not a strict cost formula.
 
-| Layer           | Meaning                                                         | Proofrail responsibilities                                                                             |
+| Layer           | Meaning                                                         | VERITHEON responsibilities                                                                             |
 | --------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Codebase        | Good API design, architecture, refactoring, and maintainability | Architecture rules, dependency boundaries, project conventions, maintainability checks                 |
 | Static analysis | Linting, types, compilers, and static checks                    | Lint, formatting, type checking, compilation, static analysis, dependency and secret scanning          |
@@ -287,7 +287,7 @@ a conceptual model, not a strict cost formula.
 
 ### 7.5.1 Trust Pyramid operating rules
 
-1. Proofrail should run inexpensive, deterministic checks early and
+1. VERITHEON should run inexpensive, deterministic checks early and
    reserve expensive checks for the appropriate risk level or pipeline
    stage.
 2. A higher layer must not be treated as a substitute for a failed lower
@@ -302,7 +302,7 @@ a conceptual model, not a strict cost formula.
 
 ### 7.5.2 Codebase-level controls
 
-Proofrail should support checks for:
+VERITHEON should support checks for:
 
 - Architecture and dependency boundaries.
 - Public API and module contracts.
@@ -316,7 +316,7 @@ static analysis, or tests wherever practical.
 
 ### 7.5.3 Prose and agent-policy controls
 
-Agent instructions remain useful context, but they are not proof. Proofrail
+Agent instructions remain useful context, but they are not proof. VERITHEON
 should support versioned project policies and agent instruction files,
 then validate critical requirements independently through executable
 checks. If an instruction says that an API must remain backward
@@ -325,7 +325,7 @@ tests rather than trusting the instruction alone.
 
 ## 7.6 Comment-Light, Executable-Requirement Engineering Standard
 
-Proofrail's own codebase and recommended project templates should favor
+VERITHEON's own codebase and recommended project templates should favor
 self-documenting code and executable specifications.
 
 **Default coding standard:**
@@ -348,14 +348,14 @@ short comment may be justified for a non-obvious external constraint,
 workaround, or safety-critical reason that cannot be expressed clearly
 in code or tests. Such exceptions should be rare and reviewed.
 
-**Important:** Comments are not an enforcement mechanism. Proofrail must
+**Important:** Comments are not an enforcement mechanism. VERITHEON must
 not assume that comments will survive AI edits, nor treat their presence
 as evidence that a requirement is satisfied.
 
 ## 7.7 Test Integrity and Anti-Test-Removal Controls
 
 AI agents may unintentionally or deliberately weaken the verification
-suite while changing application code. Proofrail must therefore evaluate
+suite while changing application code. VERITHEON must therefore evaluate
 the integrity of the tests as part of verification.
 
 Required capabilities:
@@ -378,7 +378,7 @@ Required capabilities:
 8. Prevent an AI agent from marking a test as trusted or overriding its
    result.
 
-A deleted or weakened test is not automatically malicious. Proofrail
+A deleted or weakened test is not automatically malicious. VERITHEON
 should report the change, its rationale if supplied, and the policy
 decision. Protected test paths and mandatory human approval should be
 configurable.
@@ -403,7 +403,7 @@ evidence. High-impact policy decisions may require human review.
 
 ## 7.8 Recommended Verification Pipeline
 
-Proofrail should provide a staged pipeline that maps to the Trust Pyramid.
+VERITHEON should provide a staged pipeline that maps to the Trust Pyramid.
 The exact tools and thresholds remain configurable.
 
 ```mermaid
@@ -453,7 +453,7 @@ flowchart TD
   non-passing.
 - Preserve logs, reports, exit codes, test counts, durations, tool
   versions, source revision, and artifact checksums where applicable.
-- Make the final decision from Proofrail's policy engine, not from the
+- Make the final decision from VERITHEON's policy engine, not from the
   agent's summary of its own work.
 
 ### 7.8.3 Example pipeline commands
@@ -471,7 +471,7 @@ npm run test:e2e
 npm run test:mutation
 ```
 
-Proofrail plugins should invoke configured project commands using
+VERITHEON plugins should invoke configured project commands using
 argument arrays and controlled execution, not unsafe shell-string
 interpolation. Projects may use different package managers, languages,
 and test frameworks.
@@ -761,7 +761,7 @@ pending confirmation.
 
 ```mermaid
 flowchart TD
-    A["Developer / AI Coding Agent"] --> B["Proofrail CLI / API"]
+    A["Developer / AI Coding Agent"] --> B["VERITHEON CLI / API"]
     B --> C["Verification Orchestrator"]
     C --> D["Project Inspector"]
     C --> E["Plugin Registry"]
@@ -854,7 +854,7 @@ finalized during implementation.
 
 ## 15. Security Requirements
 
-Proofrail executes code and external tools, so its execution boundary is
+VERITHEON executes code and external tools, so its execution boundary is
 security-critical.
 
 Required design controls:
@@ -882,14 +882,14 @@ hardened according to their threat model.
 Proposed workflow:
 
 1.  An AI coding agent modifies project code.
-2.  The agent invokes Proofrail through the CLI or API.
-3.  Proofrail validates the request and executes configured suites.
-4.  Proofrail collects results and evidence independently.
+2.  The agent invokes VERITHEON through the CLI or API.
+3.  VERITHEON validates the request and executes configured suites.
+4.  VERITHEON collects results and evidence independently.
 5.  The policy engine evaluates the quality gate.
-6.  Proofrail returns structured findings and a gate outcome.
+6.  VERITHEON returns structured findings and a gate outcome.
 7.  The agent may use the findings to prepare fixes.
 8.  The agent requests a new verification run.
-9.  Proofrail independently verifies the new code state.
+9.  VERITHEON independently verifies the new code state.
 
 The platform must not accept an agent's self-reported test result as
 proof of successful execution.
@@ -926,7 +926,7 @@ contracts are stable.
 
 The MVP is considered ready for initial evaluation when:
 
-- [ ] A developer can initialize a Proofrail project configuration.
+- [ ] A developer can initialize a VERITHEON project configuration.
 - [ ] The CLI can inspect a target project.
 - [ ] Configured plugins can be discovered.
 - [ ] At least two independent suites can execute.
@@ -940,7 +940,7 @@ The MVP is considered ready for initial evaluation when:
 - [ ] Skipped and missing required checks cannot silently pass.
 - [ ] Blocked or incomplete verification produces an appropriate
       nonzero CLI exit code.
-- [ ] Tests exist for the Proofrail core itself.
+- [ ] Tests exist for the VERITHEON core itself.
 
 ### 18.1 Additional MVP acceptance criteria
 
@@ -953,7 +953,7 @@ The MVP is considered ready for initial evaluation when:
 - Record the source revision, command, tool version, exit code, and
   execution evidence for each check.
 - Ensure a passing agent response cannot override a failed or incomplete
-  Proofrail result.
+  VERITHEON result.
 - Provide a configurable policy for requiring human review when tests or
   security controls are changed.
 
@@ -1099,7 +1099,7 @@ requirements are satisfied
 Pre-production Verification before a change is
 released to production
 
-Agent adapter Integration between Proofrail and
+Agent adapter Integration between VERITHEON and
 an AI coding agent
 
 Regression A defect or behavior change that
@@ -1110,11 +1110,11 @@ functionality
 ## 24. Document Status and Next Steps
 
 This PRD establishes the product direction and proposed requirements for
-Proofrail v0.1. It is a working product specification, not a claim that
+VERITHEON v0.1. It is a working product specification, not a claim that
 every proposed module or architectural choice has been implemented or
 finalized.
 
-**Recommended next artifact:** Proofrail Software Requirements
+**Recommended next artifact:** VERITHEON Software Requirements
 Specification (SRS) and M1 implementation plan.
 
 The next engineering step is to finalize the open architecture
@@ -1123,4 +1123,4 @@ runner, orchestrator, result aggregation, and initial CLI.
 
 ---
 
-**End of Proofrail PRD v0.2**
+**End of VERITHEON PRD v0.2**

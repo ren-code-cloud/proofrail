@@ -1,4 +1,4 @@
-# Proofrail Plugin Contract Specification
+# VERITHEON Plugin Contract Specification
 
 **Document Type:** Technical Specification  
 **Version:** 1.0.0  
@@ -10,7 +10,7 @@
 
 ## 1. Purpose
 
-This specification defines the technical contract between Proofrail and its verification plugins.
+This specification defines the technical contract between VERITHEON and its verification plugins.
 
 It establishes the requirements for:
 
@@ -54,7 +54,7 @@ Responsibilities:
 Dependencies:
 
 - Zod.
-- No dependency on Proofrail Core.
+- No dependency on VERITHEON Core.
 - No dependency on the Plugin Registry.
 - No filesystem or process execution dependency.
 
@@ -87,20 +87,20 @@ The Registry performs manifest validation on behalf of the host/Core before any 
 
 `plugin-registry` depends on `plugin-sdk`.
 
-`plugin-sdk` has no internal Proofrail package dependencies.
+`plugin-sdk` has no internal VERITHEON package dependencies.
 
 Core and the application composition root remain outside these packages during M3. Future verification plugins will depend on the SDK only, not on Core or the Registry. Production composition-root wiring (reading the canonical Core version, constructing/injecting authoritative approval snapshots through the trusted host boundary of §6.2, designating bundled roots) is outside M3 and arrives with the future application integration; M3 tests inject these values through the contracts in §11.
 
 ## 4. Versioning Requirements
 
-Proofrail uses four separate version dimensions.
+VERITHEON uses four separate version dimensions.
 
 | Dimension        | Example                                                                         | Meaning                    |
 | ---------------- | ------------------------------------------------------------------------------- | -------------------------- |
 | Manifest version | `1`                                                                             | Manifest structure         |
 | Contract version | `1.0.0`                                                                         | SDK communication contract |
 | Plugin version   | `1.2.0`                                                                         | Plugin release             |
-| Core version     | `0.0.0` (current canonical metadata; other values in examples are hypothetical) | Installed Proofrail Core   |
+| Core version     | `0.0.0` (current canonical metadata; other values in examples are hypothetical) | Installed VERITHEON Core   |
 
 ### 4.1 Core version source
 
@@ -740,7 +740,7 @@ Rules:
 
 - `contractVersion` identifies the SDK communication contract and must exactly equal a supported version (`1.0.0` in M3, §4.4); sharing a major version is not acceptance.
 - `executionId` uniquely identifies one plugin execution (1–128 chars).
-- `runId` associates the execution with a Proofrail verification run (1–128 chars).
+- `runId` associates the execution with a VERITHEON verification run (1–128 chars).
 - `pluginId` and `pluginVersion` identify the expected plugin and must match the resolved descriptor.
 - `projectPath` is an absolute path supplied by the host (≤ 4096 chars, no control characters).
 - `sourceRevision` is optional (≤ 256 chars when present).
@@ -774,7 +774,7 @@ Supervisor-owned statuses:
 - `timeout`
 - `cancelled`
 
-The SDK must expose schemas that distinguish plugin-reported statuses from the full Proofrail execution status model.
+The SDK must expose schemas that distinguish plugin-reported statuses from the full VERITHEON execution status model.
 
 Plugins must not claim `timeout` or `cancelled` as their own result.
 
@@ -821,7 +821,7 @@ An artifact reference contains:
 - `kind`: artifact category, 1–64 chars.
 - `path`: relative artifact path, ≤ 512 chars, conforming to §5.10 syntactically. Like finding-location paths (§12.4), artifact paths do **not** inherit entrypoint extension restrictions — any extension, or none, is syntactically permitted; where the referenced file must live is an evidence-storage decision for the future host/Core (ADR-009/M6), not a plugin assertion M3 trusts.
 - `mediaType`: optional media type, ≤ 128 chars when present.
-- `sha256`: **optional** plugin-asserted content digest. When present it must use the canonical encoding of §10.1 (64 lowercase hex, no prefix). It is optional because the authoritative evidence hash is computed by Proofrail when it captures/stores the artifact (ADR-009, future evidence milestones); a plugin-asserted digest is a consistency hint the host may verify, never trusted evidence by itself.
+- `sha256`: **optional** plugin-asserted content digest. When present it must use the canonical encoding of §10.1 (64 lowercase hex, no prefix). It is optional because the authoritative evidence hash is computed by VERITHEON when it captures/stores the artifact (ADR-009, future evidence milestones); a plugin-asserted digest is a consistency hint the host may verify, never trusted evidence by itself.
 
 Artifact integrity and evidence handling must remain consistent with ADR-009. A response may contain at most 100 artifacts (§12.7).
 
@@ -911,7 +911,7 @@ Human-readable messages must not be the only mechanism for programmatic error ha
 8. Manifest digests must be recalculated during resolution.
 9. Third-party approval must be bound to an exact version, canonical manifest digest (64 lowercase hex, no prefix, §10.1), and approving-authority provenance. Official bundled plugins instead carry the structural first-party default (`approval.state: "not-required"`, provenance `official-bundled-root`, §6.1) and no individual approval record.
 10. Plugin responses must be runtime validated.
-11. Plugins cannot determine Proofrail's overall verification result.
+11. Plugins cannot determine VERITHEON's overall verification result.
 12. Missing or invalid metadata must never silently produce an available plugin.
 13. AI agents, project configuration/files, and plugin metadata are never approval authorities (§6.2).
 14. Official origin must never be inferred from plugin ID or publisher name; it follows only from a host-designated bundled root (§6.1). Only trusted host configuration may make that designation; project-controlled configuration must never designate its own directory as official (§8.1).

@@ -3,17 +3,17 @@
 </p>
 
 <p align="center">
-  <strong>Independent verification infrastructure for software development.</strong>
+  <strong>Independent Engineering Verification Infrastructure.</strong>
 </p>
 
-Proofrail is an extensible software verification platform that independently
+VERITHEON is an extensible software verification platform that independently
 evaluates code changes, orchestrates automated quality checks, and provides
 evidence-based results for human developers and AI coding agents.
 
-**AI agents cannot declare their own work verified. Proofrail independently
+**AI agents cannot declare their own work verified. VERITHEON independently
 collects and evaluates the evidence.**
 
-> Trust what you verify.
+> Explore the truth. Prove the outcome.
 
 ## Status
 
@@ -134,7 +134,7 @@ Package manager (pnpm), Node.js floor (>=26), deferred license
 
 ## Documentation
 
-- `docs/PRD.md` — Proofrail PRD v0.2 (product intent and scope)
-- `docs/SRS.md` — Proofrail SRS v0.1 (system requirements)
+- `docs/PRD.md` — VERITHEON PRD v0.2 (product intent and scope)
+- `docs/SRS.md` — VERITHEON SRS v0.1 (system requirements)
 - `docs/adr/` — accepted architecture decision records
 - `docs/blueprints/Proofrail_Implementation_Plan_v0.1.md` — milestones M1–M8

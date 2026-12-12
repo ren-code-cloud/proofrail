@@ -1,6 +1,6 @@
-# Proofrail Architecture Decision Records
+# VERITHEON Architecture Decision Records
 
-Architecture Decision Records (ADRs) document significant architectural choices: the context that prompted the decision, the option selected, the alternatives considered, and the consequences — including security and quality implications. Maintaining ADRs gives Proofrail a durable, reviewable record of why the architecture is shaped the way it is, prevents settled decisions from being relitigated without new evidence, and provides traceability from requirements and implementation back to the decisions they must honor.
+Architecture Decision Records (ADRs) document significant architectural choices: the context that prompted the decision, the option selected, the alternatives considered, and the consequences — including security and quality implications. Maintaining ADRs gives VERITHEON a durable, reviewable record of why the architecture is shaped the way it is, prevents settled decisions from being relitigated without new evidence, and provides traceability from requirements and implementation back to the decisions they must honor.
 
 These ADRs were split from `Proofrail_ADR_v1.0.md` (the authoritative ADR collection, retained at the repository root). Each ADR below preserves the status, decision date, rationale, alternatives, consequences, and security implications recorded there.
 
@@ -33,11 +33,11 @@ ADR-001 through ADR-010 were made on 2026-12-10. ADR-011 was added during M1. AD
 
 The following principles apply across these decisions:
 
-1. **Independent verification:** An AI agent cannot declare its own code verified. Proofrail independently executes configured checks and evaluates their results.
+1. **Independent verification:** An AI agent cannot declare its own code verified. VERITHEON independently executes configured checks and evaluates their results.
 2. **Evidence-backed outcomes:** A quality-gate result must be supported by recorded execution results and evidence.
 3. **Explicit policy:** Required checks and execution restrictions must be explicit and auditable.
 4. **No silent success:** Missing, skipped, errored, timed-out, cancelled, or incomplete required checks must not silently pass.
-5. **Core owns the gate:** Plugins and agents provide findings and evidence; Proofrail Core evaluates the overall quality gate.
+5. **Core owns the gate:** Plugins and agents provide findings and evidence; VERITHEON Core evaluates the overall quality gate.
 6. **Security by boundaries:** Plugin approval, process separation, container restrictions, least privilege, and input validation work together. No single mechanism is treated as sufficient by itself.
 7. **Reproducibility:** Record the plugin versions, policy/configuration versions, execution mode, and relevant environment metadata for each run.
 8. **Honest assurance:** A passed run means the configured policy was satisfied for that run. It does not prove that software is completely free of defects.
