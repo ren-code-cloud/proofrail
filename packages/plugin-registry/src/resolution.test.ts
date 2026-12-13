@@ -415,3 +415,248 @@ describe("manifest containment (G4)", () => {
     expect(fixture.registry.list()[0]?.lifecycleState).toBe("rejected");
   });
 });
+
+async function registeredThirdPartyPendingFixture(
+  manifestOverride?: string,
+  disabledAtRegistration = false,
+): Promise<Fixture> {
+  const base = await tempRoot();
+  const root = join(base, "plugins");
+  const pluginDir = join(root, "vitest");
+  await mkdir(join(pluginDir, "dist"), { recursive: true });
+  await mkdir(join(pluginDir, "schemas"), { recursive: true });
+  const marker = join(base, "executed.txt");
+  await writeFile(join(pluginDir, "dist", "index.js"), "// sentinel entrypoint\n", "utf8");
+  await writeFile(join(pluginDir, "schemas", "config.schema.json"), "{}\n", "utf8");
+  const manifestPath = join(pluginDir, "proofrail.plugin.yaml");
+  await writeFile(manifestPath, manifestOverride ?? manifestText(), "utf8");
+  const registry = new PluginRegistry({
+    coreVersion: "0.2.0",
+    contractVersion: "1.0.0",
+    hostOperatingSystem: "linux",
+    policy: {
+      approvals: [],
+      disabledPlugins: disabledAtRegistration
+        ? [{ pluginId: "org.example.vitest", pluginVersion: "1.0.0" }]
+        : [],
+    },
+  });
+  const result = await registry.discoverFromRoots([{ kind: "third-party", path: root }]);
+  expect(result.outcomes).toHaveLength(1);
+  expect(result.outcomes[0]?.status).toBe("registered");
+  return { root, pluginDir, manifestPath, markerPath: marker, registry };
+}
+
+describe("lifecycle diagnostic consistency (G3)", () => {
+  it("clears the pending-approval diagnostic when a pending third-party plugin is approved", async () => {
+    const fixture = await registeredThirdPartyPendingFixture();
+    const before = fixture.registry.list()[0]!;
+    expect(before.lifecycleState).toBe("awaiting-approval");
+    expect(before.diagnostics.map((d) => d.code)).toEqual(["pending-approval"]);
+    expect(before.diagnostics[0]?.path).toBe("pluginId");
+    expect(before.diagnostics[0]?.message).toBe(
+      "Plugin org.example.vitest@1.0.0 requires user/organization approval",
+    );
+
+    const update = fixture.registry.updatePolicySnapshot({
+      approvals: [
+        {
+          pluginId: "org.example.vitest",
+          pluginVersion: "1.0.0",
+          manifestDigest: before.manifestDigest,
+          authority: { kind: "user", id: "alice" },
+        },
+      ],
+      disabledPlugins: [],
+    });
+    expect(update.success).toBe(true);
+    const after = fixture.registry.list()[0]!;
+    expect(after.lifecycleState).toBe("available");
+    expect(after.diagnostics).toEqual([]);
+    const lookedUp = fixture.registry.get("org.example.vitest", "1.0.0");
+    expect(lookedUp.status).toBe("found");
+    if (lookedUp.status === "found") {
+      expect(lookedUp.descriptor.diagnostics).toEqual([]);
+    }
+  });
+
+  it("adds exactly the disabled-plugin diagnostic when an available plugin is disabled", async () => {
+    const fixture = await registeredOfficial();
+    expect(fixture.registry.list()[0]?.diagnostics).toEqual([]);
+    const update = fixture.registry.updatePolicySnapshot({
+      approvals: [],
+      disabledPlugins: [{ pluginId: "org.example.vitest", pluginVersion: "1.0.0" }],
+    });
+    expect(update.success).toBe(true);
+    const after = fixture.registry.list()[0]!;
+    expect(after.lifecycleState).toBe("disabled");
+    expect(after.diagnostics.map((d) => d.code)).toEqual(["disabled-plugin"]);
+    expect(after.diagnostics[0]?.path).toBe("pluginId");
+    expect(after.diagnostics[0]?.message).toBe(
+      "Plugin org.example.vitest@1.0.0 is administratively disabled",
+    );
+    expect(after.diagnostics[0]?.message).toContain("is administratively disabled");
+  });
+
+  it("adds exactly the pending-approval diagnostic when approval is revoked from an available third-party plugin", async () => {
+    const fixture = await registeredThirdPartyApproved();
+    expect(fixture.registry.list()[0]?.diagnostics).toEqual([]);
+    const update = fixture.registry.updatePolicySnapshot({ approvals: [], disabledPlugins: [] });
+    expect(update.success).toBe(true);
+    const after = fixture.registry.list()[0]!;
+    expect(after.lifecycleState).toBe("awaiting-approval");
+    expect(after.diagnostics.map((d) => d.code)).toEqual(["pending-approval"]);
+    expect(after.diagnostics[0]?.path).toBe("pluginId");
+    expect(after.diagnostics[0]?.message).toBe(
+      "Plugin org.example.vitest@1.0.0 requires user/organization approval",
+    );
+  });
+
+  it("removes the disabled-plugin diagnostic when a disabled plugin is re-enabled", async () => {
+    const fixture = await registeredOfficial();
+    fixture.registry.updatePolicySnapshot({
+      approvals: [],
+      disabledPlugins: [{ pluginId: "org.example.vitest", pluginVersion: "1.0.0" }],
+    });
+    const disabled = fixture.registry.list()[0]!;
+    expect(disabled.lifecycleState).toBe("disabled");
+    expect(disabled.diagnostics.map((d) => d.code)).toEqual(["disabled-plugin"]);
+
+    const update = fixture.registry.updatePolicySnapshot({ approvals: [], disabledPlugins: [] });
+    expect(update.success).toBe(true);
+    const after = fixture.registry.list()[0]!;
+    expect(after.lifecycleState).toBe("available");
+    expect(after.diagnostics).toEqual([]);
+  });
+
+  it("preserves compatibility diagnostics in order and drops the disabled diagnostic when an incompatible disabled plugin is enabled", async () => {
+    const incompatible = manifestText()
+      .replace("contractVersion: ^1.0.0", "contractVersion: ^2.0.0")
+      .replace("coreVersion: ^0.2.0", "coreVersion: ^9.0.0");
+    const fixture = await registeredOfficial("proofrail.plugin.yaml", incompatible);
+    expect(fixture.registry.list()[0]?.lifecycleState).toBe("incompatible");
+    expect(fixture.registry.list()[0]?.diagnostics.map((d) => d.code)).toEqual([
+      "contract-version",
+      "core-version",
+    ]);
+
+    fixture.registry.updatePolicySnapshot({
+      approvals: [],
+      disabledPlugins: [{ pluginId: "org.example.vitest", pluginVersion: "1.0.0" }],
+    });
+    expect(fixture.registry.list()[0]?.diagnostics.map((d) => d.code)).toEqual([
+      "contract-version",
+      "core-version",
+      "disabled-plugin",
+    ]);
+
+    fixture.registry.updatePolicySnapshot({ approvals: [], disabledPlugins: [] });
+    const after = fixture.registry.list()[0]!;
+    expect(after.lifecycleState).toBe("incompatible");
+    expect(after.diagnostics.map((d) => d.code)).toEqual(["contract-version", "core-version"]);
+  });
+
+  it("stores exactly the manifest-integrity-mismatch diagnostic after tampering terminally rejects an available plugin", async () => {
+    const fixture = await registeredOfficial();
+    const changed = manifestText().replace("name: Test Plugin", "name: Tampered Plugin");
+    await writeFile(fixture.manifestPath, changed, "utf8");
+
+    const failed = await fixture.registry.resolveExact("org.example.vitest", "1.0.0");
+    expect("diagnostics" in failed).toBe(true);
+    if ("diagnostics" in failed) {
+      expect(failed.diagnostics.map((d) => d.code)).toEqual(["manifest-integrity-mismatch"]);
+    }
+
+    const listed = fixture.registry.list()[0]!;
+    expect(listed.lifecycleState).toBe("rejected");
+    expect(listed.diagnostics.map((d) => d.code)).toEqual(["manifest-integrity-mismatch"]);
+    expect(listed.diagnostics[0]?.path).toBe(fixture.manifestPath);
+    expect(listed.diagnostics[0]?.message).toBe(
+      "Plugin org.example.vitest@1.0.0 was terminally rejected after an integrity or filesystem revalidation failure",
+    );
+
+    const lookedUp = fixture.registry.get("org.example.vitest", "1.0.0");
+    expect(lookedUp.status).toBe("found");
+    if (lookedUp.status === "found") {
+      expect(lookedUp.descriptor.lifecycleState).toBe("rejected");
+      expect(lookedUp.descriptor.diagnostics.map((d) => d.code)).toEqual([
+        "manifest-integrity-mismatch",
+      ]);
+      expect(lookedUp.descriptor.diagnostics[0]?.path).toBe(fixture.manifestPath);
+      expect(lookedUp.descriptor.diagnostics[0]?.message).toBe(
+        "Plugin org.example.vitest@1.0.0 was terminally rejected after an integrity or filesystem revalidation failure",
+      );
+    }
+
+    const again = await fixture.registry.resolveExact("org.example.vitest", "1.0.0");
+    expect("diagnostics" in again).toBe(true);
+    if ("diagnostics" in again) {
+      expect(again.diagnostics.map((d) => d.code)).toEqual(["manifest-integrity-mismatch"]);
+      expect(again.diagnostics[0]?.message).toBe(
+        "Plugin org.example.vitest@1.0.0 was terminally rejected after an integrity or filesystem revalidation failure",
+      );
+    }
+  });
+
+  it("leaves a rejected plugin and its single integrity diagnostic unchanged after a later policy update", async () => {
+    const fixture = await registeredOfficial();
+    const changed = manifestText().replace("name: Test Plugin", "name: Changed Plugin");
+    await writeFile(fixture.manifestPath, changed, "utf8");
+    const failed = await fixture.registry.resolveExact("org.example.vitest", "1.0.0");
+    expect("diagnostics" in failed).toBe(true);
+    const rejected = fixture.registry.list()[0]!;
+    expect(rejected.lifecycleState).toBe("rejected");
+    expect(rejected.diagnostics.map((d) => d.code)).toEqual(["manifest-integrity-mismatch"]);
+
+    const digest = createHash("sha256").update(changed).digest("hex");
+    const update = fixture.registry.updatePolicySnapshot({
+      approvals: [
+        {
+          pluginId: "org.example.vitest",
+          pluginVersion: "1.0.0",
+          manifestDigest: digest,
+          authority: { kind: "organization", id: "acme" },
+        },
+      ],
+      disabledPlugins: [],
+    });
+    expect(update.success).toBe(true);
+    const after = fixture.registry.list()[0]!;
+    expect(after.lifecycleState).toBe("rejected");
+    expect(after.diagnostics.map((d) => d.code)).toEqual(["manifest-integrity-mismatch"]);
+    expect(after.diagnostics[0]?.path).toBe(rejected.diagnostics[0]?.path);
+    expect(after.diagnostics[0]?.message).toBe(rejected.diagnostics[0]?.message);
+    expect(after.diagnostics).toEqual(rejected.diagnostics);
+  });
+
+  it("preserves static compatibility diagnostics in order and drops volatile diagnostics after approval and enabling", async () => {
+    const incompatible = manifestText()
+      .replace("contractVersion: ^1.0.0", "contractVersion: ^2.0.0")
+      .replace("coreVersion: ^0.2.0", "coreVersion: ^9.0.0");
+    const fixture = await registeredThirdPartyPendingFixture(incompatible, true);
+    const before = fixture.registry.list()[0]!;
+    expect(before.diagnostics.map((d) => d.code)).toEqual([
+      "contract-version",
+      "core-version",
+      "disabled-plugin",
+      "pending-approval",
+    ]);
+
+    const update = fixture.registry.updatePolicySnapshot({
+      approvals: [
+        {
+          pluginId: "org.example.vitest",
+          pluginVersion: "1.0.0",
+          manifestDigest: before.manifestDigest,
+          authority: { kind: "user", id: "alice" },
+        },
+      ],
+      disabledPlugins: [],
+    });
+    expect(update.success).toBe(true);
+    const after = fixture.registry.list()[0]!;
+    expect(after.lifecycleState).toBe("incompatible");
+    expect(after.diagnostics.map((d) => d.code)).toEqual(["contract-version", "core-version"]);
+    expect(after.diagnostics.map((d) => d.path)).toEqual(["compatibility", "compatibility"]);
+  });
+});

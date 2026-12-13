@@ -99,6 +99,9 @@ const httpsUrlSchema = z
   .string()
   .min(1)
   .max(512)
+  .refine((value) => !hasControlCharacters(value), {
+    error: "Publisher URL must not contain control characters",
+  })
   .refine(
     (value) => {
       try {
