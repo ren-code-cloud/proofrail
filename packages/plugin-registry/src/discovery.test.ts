@@ -190,10 +190,10 @@ describe("plugin discovery and registration", () => {
     const registry = registryWith({ approvals: [], disabledPlugins: [] });
     await registry.discoverFromRoots([{ kind: "official-bundled", path: root }]);
     expect(registry.list().map((d) => d.version)).toEqual(["1.0.0", "2.0.0"]);
-    const byCheck = registry.resolveByCheck("unit-tests");
+    const byCheck = await registry.resolveByCheck("unit-tests");
     expect(byCheck.map((d) => d.version)).toEqual(["1.0.0", "2.0.0"]);
-    expect(registry.resolveByCheck("no-such-check")).toEqual([]);
-    expect(registry.resolveByCheck("Invalid Check!")).toEqual([]);
+    expect(await registry.resolveByCheck("no-such-check")).toEqual([]);
+    expect(await registry.resolveByCheck("Invalid Check!")).toEqual([]);
   });
 
   it("classifies incompatible and disabled plugins with precedence", async () => {

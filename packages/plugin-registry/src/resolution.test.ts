@@ -53,7 +53,10 @@ interface Fixture {
   readonly registry: PluginRegistry;
 }
 
-async function registeredOfficial(manifestFileName = "proofrail.plugin.yaml"): Promise<Fixture> {
+async function registeredOfficial(
+  manifestFileName = "proofrail.plugin.yaml",
+  manifestOverride?: string,
+): Promise<Fixture> {
   const base = await tempRoot();
   const root = join(base, "plugins");
   const pluginDir = join(root, "vitest");
@@ -67,7 +70,7 @@ async function registeredOfficial(manifestFileName = "proofrail.plugin.yaml"): P
   );
   await writeFile(join(pluginDir, "schemas", "config.schema.json"), "{}\n", "utf8");
   const manifestPath = join(pluginDir, manifestFileName);
-  await writeFile(manifestPath, manifestText(), "utf8");
+  await writeFile(manifestPath, manifestOverride ?? manifestText(), "utf8");
   const registry = new PluginRegistry({
     coreVersion: "0.2.0",
     contractVersion: "1.0.0",
@@ -77,6 +80,41 @@ async function registeredOfficial(manifestFileName = "proofrail.plugin.yaml"): P
   const result = await registry.discoverFromRoots([{ kind: "official-bundled", path: root }]);
   expect(result.outcomes).toHaveLength(1);
   expect(result.outcomes[0]?.status).toBe("registered");
+  return { root, pluginDir, manifestPath, markerPath: marker, registry };
+}
+
+async function registeredThirdPartyApproved(): Promise<Fixture> {
+  const base = await tempRoot();
+  const root = join(base, "plugins");
+  const pluginDir = join(root, "vitest");
+  await mkdir(join(pluginDir, "dist"), { recursive: true });
+  await mkdir(join(pluginDir, "schemas"), { recursive: true });
+  const marker = join(base, "executed.txt");
+  await writeFile(join(pluginDir, "dist", "index.js"), "// sentinel entrypoint\n", "utf8");
+  await writeFile(join(pluginDir, "schemas", "config.schema.json"), "{}\n", "utf8");
+  const manifestPath = join(pluginDir, "proofrail.plugin.yaml");
+  const text = manifestText();
+  await writeFile(manifestPath, text, "utf8");
+  const registry = new PluginRegistry({
+    coreVersion: "0.2.0",
+    contractVersion: "1.0.0",
+    hostOperatingSystem: "linux",
+    policy: {
+      approvals: [
+        {
+          pluginId: "org.example.vitest",
+          pluginVersion: "1.0.0",
+          manifestDigest: createHash("sha256").update(text).digest("hex"),
+          authority: { kind: "user", id: "alice" },
+        },
+      ],
+      disabledPlugins: [],
+    },
+  });
+  const result = await registry.discoverFromRoots([{ kind: "third-party", path: root }]);
+  expect(result.outcomes).toHaveLength(1);
+  expect(result.outcomes[0]?.status).toBe("registered");
+  expect(registry.list()[0]?.lifecycleState).toBe("available");
   return { root, pluginDir, manifestPath, markerPath: marker, registry };
 }
 
@@ -207,5 +245,173 @@ describe("exact resolution and revalidation", () => {
     const resolved = await fixture.registry.resolveExact("org.example.vitest", "1.0.0");
     expect("id" in resolved).toBe(true);
     expect(fixture.registry.list()[0]?.lifecycleState).toBe("available");
+  });
+});
+
+describe("resolveByCheck revalidation (G2)", () => {
+  it("does not return a plugin whose manifest was tampered after registration", async () => {
+    const fixture = await registeredOfficial();
+    expect((await fixture.registry.resolveByCheck("unit-tests")).map((d) => d.id)).toEqual([
+      "org.example.vitest",
+    ]);
+    const changed = manifestText().replace("name: Test Plugin", "name: Tampered Plugin");
+    await writeFile(fixture.manifestPath, changed, "utf8");
+    expect(await fixture.registry.resolveByCheck("unit-tests")).toEqual([]);
+    expect(fixture.registry.list()[0]?.lifecycleState).toBe("rejected");
+  });
+
+  it("does not return a plugin whose entrypoint was deleted after registration", async () => {
+    const fixture = await registeredOfficial();
+    expect((await fixture.registry.resolveByCheck("unit-tests")).map((d) => d.id)).toEqual([
+      "org.example.vitest",
+    ]);
+    await rm(join(fixture.pluginDir, "dist", "index.js"));
+    expect(await fixture.registry.resolveByCheck("unit-tests")).toEqual([]);
+    expect(fixture.registry.list()[0]?.lifecycleState).toBe("rejected");
+  });
+
+  it("does not return a plugin whose configuration schema was deleted after registration", async () => {
+    const fixture = await registeredOfficial();
+    expect((await fixture.registry.resolveByCheck("unit-tests")).map((d) => d.id)).toEqual([
+      "org.example.vitest",
+    ]);
+    await rm(join(fixture.pluginDir, "schemas", "config.schema.json"));
+    expect(await fixture.registry.resolveByCheck("unit-tests")).toEqual([]);
+    expect(fixture.registry.list()[0]?.lifecycleState).toBe("rejected");
+  });
+
+  it("excludes a third-party plugin after approval is revoked via policy update", async () => {
+    const fixture = await registeredThirdPartyApproved();
+    expect((await fixture.registry.resolveByCheck("unit-tests")).map((d) => d.id)).toEqual([
+      "org.example.vitest",
+    ]);
+    const revoked = fixture.registry.updatePolicySnapshot({ approvals: [], disabledPlugins: [] });
+    expect(revoked.success).toBe(true);
+    expect(await fixture.registry.resolveByCheck("unit-tests")).toEqual([]);
+    expect(fixture.registry.list()[0]?.lifecycleState).toBe("awaiting-approval");
+  });
+
+  it("never returns a disabled plugin", async () => {
+    const fixture = await registeredOfficial();
+    const disabled = fixture.registry.updatePolicySnapshot({
+      approvals: [],
+      disabledPlugins: [{ pluginId: "org.example.vitest", pluginVersion: "1.0.0" }],
+    });
+    expect(disabled.success).toBe(true);
+    expect(await fixture.registry.resolveByCheck("unit-tests")).toEqual([]);
+    expect(fixture.registry.list()[0]?.lifecycleState).toBe("disabled");
+  });
+
+  it("never returns an incompatible plugin", async () => {
+    const incompatible = manifestText().replace(
+      "contractVersion: ^1.0.0",
+      "contractVersion: ^2.0.0",
+    );
+    const fixture = await registeredOfficial("proofrail.plugin.yaml", incompatible);
+    expect(fixture.registry.list()[0]?.lifecycleState).toBe("incompatible");
+    expect(await fixture.registry.resolveByCheck("unit-tests")).toEqual([]);
+  });
+});
+
+describe("manifest containment (G4)", () => {
+  it("rejects registration when the manifest is a symlink to a file outside the plugin directory", async (ctx) => {
+    const base = await tempRoot();
+    const root = join(base, "plugins");
+    const pluginDir = join(root, "vitest");
+    await mkdir(join(pluginDir, "dist"), { recursive: true });
+    await mkdir(join(pluginDir, "schemas"), { recursive: true });
+    await writeFile(join(pluginDir, "dist", "index.js"), "// sentinel entrypoint\n", "utf8");
+    await writeFile(join(pluginDir, "schemas", "config.schema.json"), "{}\n", "utf8");
+    const outside = await tempRoot();
+    const outsideManifest = join(outside, "outside.yaml");
+    await writeFile(outsideManifest, manifestText(), "utf8");
+    const manifestPath = join(pluginDir, "veritheon.plugin.yaml");
+    try {
+      await symlink(outsideManifest, manifestPath, "file");
+    } catch {
+      ctx.skip();
+      return;
+    }
+    const registry = new PluginRegistry({
+      coreVersion: "0.2.0",
+      contractVersion: "1.0.0",
+      hostOperatingSystem: "linux",
+      policy: { approvals: [], disabledPlugins: [] },
+    });
+    const outcome = await registry.registerCandidate({
+      source: {
+        rootKind: "official-bundled",
+        discoveryRoot: root,
+        pluginRoot: pluginDir,
+        manifestPath,
+      },
+    });
+    expect(outcome.status).toBe("rejected");
+    if (outcome.status === "rejected") {
+      expect(outcome.diagnostics.map((d) => d.code)).toContain("path-escape");
+      expect(outcome.diagnostics.find((d) => d.code === "path-escape")?.path).toBe(manifestPath);
+    }
+    expect(registry.list()).toEqual([]);
+  });
+
+  it("rejects registration when the manifest path traverses a junction outside the plugin directory (where junctions are creatable)", async (ctx) => {
+    const base = await tempRoot();
+    const root = join(base, "plugins");
+    const pluginDir = join(root, "vitest");
+    await mkdir(join(pluginDir, "dist"), { recursive: true });
+    await mkdir(join(pluginDir, "schemas"), { recursive: true });
+    await writeFile(join(pluginDir, "dist", "index.js"), "// sentinel entrypoint\n", "utf8");
+    await writeFile(join(pluginDir, "schemas", "config.schema.json"), "{}\n", "utf8");
+    const outside = await tempRoot();
+    const outsideManifest = join(outside, "veritheon.plugin.yaml");
+    await writeFile(outsideManifest, manifestText(), "utf8");
+    const linkDir = join(pluginDir, "linked");
+    try {
+      await symlink(outside, linkDir, "junction");
+    } catch {
+      ctx.skip();
+      return;
+    }
+    const manifestPath = join(linkDir, "veritheon.plugin.yaml");
+    const registry = new PluginRegistry({
+      coreVersion: "0.2.0",
+      contractVersion: "1.0.0",
+      hostOperatingSystem: "linux",
+      policy: { approvals: [], disabledPlugins: [] },
+    });
+    const outcome = await registry.registerCandidate({
+      source: {
+        rootKind: "official-bundled",
+        discoveryRoot: root,
+        pluginRoot: pluginDir,
+        manifestPath,
+      },
+    });
+    expect(outcome.status).toBe("rejected");
+    if (outcome.status === "rejected") {
+      expect(outcome.diagnostics.map((d) => d.code)).toContain("path-escape");
+      expect(outcome.diagnostics.find((d) => d.code === "path-escape")?.path).toBe(manifestPath);
+    }
+    expect(registry.list()).toEqual([]);
+  });
+
+  it("terminally rejects on revalidation when the manifest is replaced by a symlink to an identical copy outside the plugin directory", async (ctx) => {
+    const fixture = await registeredOfficial();
+    const outside = await tempRoot();
+    const outsideManifest = join(outside, "copy.yaml");
+    await writeFile(outsideManifest, manifestText(), "utf8");
+    await rm(fixture.manifestPath);
+    try {
+      await symlink(outsideManifest, fixture.manifestPath, "file");
+    } catch {
+      ctx.skip();
+      return;
+    }
+    const failed = await fixture.registry.resolveExact("org.example.vitest", "1.0.0");
+    expect("diagnostics" in failed).toBe(true);
+    if ("diagnostics" in failed) {
+      expect(failed.diagnostics.map((d) => d.code)).toContain("path-escape");
+    }
+    expect(fixture.registry.list()[0]?.lifecycleState).toBe("rejected");
   });
 });
