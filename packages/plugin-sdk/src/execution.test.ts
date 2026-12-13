@@ -149,6 +149,22 @@ describe("execution request schema", () => {
     ).toBe(false);
     expect(validateExecutionRequestValue({ ...validRequest(), signal: {} }).success).toBe(false);
   });
+
+  it("rejects C1 controls in executionId and runId", () => {
+    for (const control of ["\u0085", "\u009b"]) {
+      expect(
+        validateExecutionRequestValue({
+          ...validRequest(),
+          executionId: `bad${control}id`,
+        }).success,
+        JSON.stringify(control),
+      ).toBe(false);
+      expect(
+        validateExecutionRequestValue({ ...validRequest(), runId: `bad${control}id` }).success,
+        JSON.stringify(control),
+      ).toBe(false);
+    }
+  });
 });
 
 describe("execution response schema", () => {

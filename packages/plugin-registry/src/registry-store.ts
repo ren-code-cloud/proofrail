@@ -4,6 +4,7 @@ import type {
   ApprovalPolicySnapshot,
   DescriptorApproval,
   RegisteredPluginDescriptor,
+  RegistryDiagnostic,
 } from "./types.js";
 
 export interface StoredPluginRecord {
@@ -63,7 +64,21 @@ export class RegistryStore {
       return false;
     }
     record.integrityValid = false;
-    record.descriptor = { ...record.descriptor, lifecycleState: "rejected" };
+    const { descriptor } = record;
+    const diagnostics: RegistryDiagnostic[] = descriptor.diagnostics.filter(
+      (diagnostic) =>
+        diagnostic.code !== "disabled-plugin" &&
+        diagnostic.code !== "pending-approval" &&
+        diagnostic.code !== "manifest-integrity-mismatch",
+    );
+    diagnostics.push({
+      code: "manifest-integrity-mismatch",
+      path: descriptor.manifestPath,
+      message: `Plugin ${descriptor.id}@${descriptor.version} was terminally rejected after an integrity or filesystem revalidation failure`,
+      pluginId: descriptor.id,
+      pluginVersion: descriptor.version,
+    });
+    record.descriptor = { ...descriptor, lifecycleState: "rejected", diagnostics };
     return true;
   }
 
@@ -85,16 +100,40 @@ export class RegistryStore {
           entry.pluginId === record.descriptor.id &&
           entry.pluginVersion === record.descriptor.version,
       );
+      const { descriptor } = record;
+      const diagnostics: RegistryDiagnostic[] = descriptor.diagnostics.filter(
+        (diagnostic) =>
+          diagnostic.code !== "disabled-plugin" && diagnostic.code !== "pending-approval",
+      );
+      if (disabled) {
+        diagnostics.push({
+          code: "disabled-plugin",
+          path: "pluginId",
+          message: `Plugin ${descriptor.id}@${descriptor.version} is administratively disabled`,
+          pluginId: descriptor.id,
+          pluginVersion: descriptor.version,
+        });
+      }
+      if (approvalState === "pending") {
+        diagnostics.push({
+          code: "pending-approval",
+          path: "pluginId",
+          message: `Plugin ${descriptor.id}@${descriptor.version} requires user/organization approval`,
+          pluginId: descriptor.id,
+          pluginVersion: descriptor.version,
+        });
+      }
       record.descriptor = {
-        ...record.descriptor,
+        ...descriptor,
         approval,
         lifecycleState: deriveLifecycleState({
-          origin: record.descriptor.origin,
+          origin: descriptor.origin,
           approvalState,
           compatible: record.compatible,
           disabled,
           integrityValid: record.integrityValid,
         }),
+        diagnostics,
       };
     }
   }

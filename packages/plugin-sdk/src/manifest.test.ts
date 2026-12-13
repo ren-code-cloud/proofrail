@@ -186,6 +186,64 @@ describe("plugin manifest schema", () => {
     expect(validatePluginManifestValue(credentialUrl).success).toBe(false);
   });
 
+  it("rejects DEL and C1 controls in name, description, and publisher name", () => {
+    for (const control of ["\u007f", "\u0085", "\u009b"]) {
+      expect(
+        validatePluginManifestValue({ ...validManifest(), name: `bad${control}name` }).success,
+        JSON.stringify(control),
+      ).toBe(false);
+      expect(
+        validatePluginManifestValue({ ...validManifest(), description: `bad${control}text` })
+          .success,
+        JSON.stringify(control),
+      ).toBe(false);
+      const publisher = validManifest();
+      publisher.publisher.name = `bad${control}name`;
+      expect(validatePluginManifestValue(publisher).success, JSON.stringify(control)).toBe(false);
+    }
+  });
+
+  it("rejects tab and LF in name and publisher name but allows them in description", () => {
+    for (const control of ["\u0009", "\u000a"]) {
+      expect(
+        validatePluginManifestValue({ ...validManifest(), name: `bad${control}name` }).success,
+        JSON.stringify(control),
+      ).toBe(false);
+      const publisher = validManifest();
+      publisher.publisher.name = `bad${control}name`;
+      expect(validatePluginManifestValue(publisher).success, JSON.stringify(control)).toBe(false);
+      expect(
+        validatePluginManifestValue({
+          ...validManifest(),
+          description: `good${control}text`,
+        }).success,
+        JSON.stringify(control),
+      ).toBe(true);
+    }
+    expect(
+      validatePluginManifestValue({ ...validManifest(), description: "good\rtext" }).success,
+    ).toBe(true);
+  });
+
+  it("accepts ordinary Unicode text in name and description", () => {
+    expect(
+      validatePluginManifestValue({
+        ...validManifest(),
+        name: "Café Plugin — テスト",
+        description: "Vérifie ünïtellé ✓",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects tab, LF, CR, and C1 controls in publisher URL", () => {
+    for (const control of ["\u0009", "\u000a", "\u000d", "\u0085"]) {
+      const manifest = validManifest();
+      manifest.publisher.url = `https://example.com/a${control}b`;
+      expect(validatePluginManifestValue(manifest).success, JSON.stringify(control)).toBe(false);
+      expect(issuesOf(manifest).join(" ")).toContain("publisher.url");
+    }
+  });
+
   it("enforces entrypoint kind and extensions", () => {
     for (const path of ["dist/index.js", "dist/index.mjs", "bin/run.cjs", "a/b/c.js"]) {
       const manifest = validManifest();

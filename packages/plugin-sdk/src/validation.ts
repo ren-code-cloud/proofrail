@@ -41,7 +41,7 @@ export function hasControlCharacters(value: string, allowTabAndNewline = false):
     if (allowTabAndNewline && (code === 0x09 || code === 0x0a || code === 0x0d)) {
       continue;
     }
-    if (code <= 0x1f || code === 0x7f) {
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) {
       return true;
     }
   }
