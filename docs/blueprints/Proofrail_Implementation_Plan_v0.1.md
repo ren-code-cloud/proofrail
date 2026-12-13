@@ -1,17 +1,17 @@
-# Proofrail Implementation Plan
+# VERITHEON Implementation Plan
 
 **Document ID:** PR-IMP-001  
 **Version:** 0.1  
 **Status:** Proposed implementation baseline  
 **Date:** 2026-12-10  
-**Product:** Proofrail — AI Software Verification Infrastructure  
+**Product:** VERITHEON — AI Software Verification Infrastructure  
 **Principle:** Trust what you verify.
 
 ---
 
 ## 1. Purpose
 
-This document translates the Proofrail PRD v0.2, SRS v0.1, and accepted ADRs 001–010 into an incremental engineering roadmap.
+This document translates the VERITHEON PRD v0.2, SRS v0.1, and accepted ADRs 001–010 into an incremental engineering roadmap.
 
 It defines:
 
@@ -45,10 +45,10 @@ If documents conflict:
 
 ### 3.1 MVP objective
 
-Deliver a local, standalone Proofrail CLI and verification engine that can:
+Deliver a local, standalone VERITHEON CLI and verification engine that can:
 
 1. Inspect a target project without executing its scripts.
-2. Load or initialize a valid Proofrail YAML configuration.
+2. Load or initialize a valid VERITHEON YAML configuration.
 3. Discover and validate approved local plugins.
 4. Execute requested plugins in separate processes with timeouts and controlled output capture.
 5. Run at least two independent verification plugins.
@@ -58,7 +58,7 @@ Deliver a local, standalone Proofrail CLI and verification engine that can:
 9. Generate versioned JSON and Markdown reports.
 10. Detect at least one meaningful test-integrity weakening signal.
 11. Return documented CLI exit codes.
-12. Pass Proofrail's own unit, integration, contract, end-to-end, and security tests.
+12. Pass VERITHEON's own unit, integration, contract, end-to-end, and security tests.
 
 ### 3.2 MVP exclusions
 
@@ -107,7 +107,7 @@ The implementation must preserve these accepted decisions:
 
 | Milestone | Name                                 | Main outcome                                                                                | Exit gate                                                                        |
 | --------- | ------------------------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| M1        | Repository Foundation                | Working monorepo, engineering standards, and CI for Proofrail itself                        | Clean install, lint, typecheck, tests, and build pass in CI                      |
+| M1        | Repository Foundation                | Working monorepo, engineering standards, and CI for VERITHEON itself                        | Clean install, lint, typecheck, tests, and build pass in CI                      |
 | M2        | Project Inspection and Configuration | Safe inspection, YAML config, Zod validation, profiles, and initialization                  | Config and inspection acceptance tests pass without executing target scripts     |
 | M3        | Plugin SDK and Registry              | Versioned contracts, manifest validation, approval, and plugin discovery                    | Valid approved plugins are discoverable; invalid/unapproved plugins are rejected |
 | M4        | Execution Engine                     | Separate-process runner, local/isolated modes, timeout, cancellation, and output capture    | Runner lifecycle and security tests pass                                         |
@@ -129,7 +129,7 @@ Post-MVP roadmap:
 
 ### Goal
 
-Create a maintainable monorepo foundation and an automated pipeline that verifies Proofrail's own code.
+Create a maintainable monorepo foundation and an automated pipeline that verifies VERITHEON's own code.
 
 ### Scope
 
@@ -176,7 +176,7 @@ The accepted ADRs do not finalize the package manager, Node.js minimum version, 
 
 ### Goal
 
-Allow a developer to initialize Proofrail safely and understand what a target project supports.
+Allow a developer to initialize VERITHEON safely and understand what a target project supports.
 
 ### Scope
 
@@ -447,7 +447,7 @@ Demonstrate that the MVP is safe, reproducible, maintainable, and ready for a co
 - Review all trust boundaries and threat assumptions.
 - Run security tests for command execution, paths, permissions, secret redaction, plugin validation, and container restrictions.
 - Add Semgrep or another approved static security check where configured.
-- Verify dependency and secret scanning in Proofrail's own CI.
+- Verify dependency and secret scanning in VERITHEON's own CI.
 - Review lockfile and build reproducibility.
 - Define and test the supported Node.js and operating-system matrix.
 - Test Windows, macOS, and Linux behavior according to the approved support scope.
@@ -617,4 +617,4 @@ After M1, report the exact files changed, commands run, test/CI results, known i
 
 ---
 
-**End of Proofrail Implementation Plan v0.1**
+**End of VERITHEON Implementation Plan v0.1**

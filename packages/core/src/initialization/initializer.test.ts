@@ -1,12 +1,12 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { loadProofrailConfigFile } from "../config/parse.js";
+import { loadVeritheonConfigFile } from "../config/parse.js";
 import type { VerificationCheckId } from "../config/schema.js";
-import { initializeProject } from "./initializer.js";
+import { findVeritheonConfigFiles, initializeProject } from "./initializer.js";
 
 const tempDirs: string[] = [];
 
@@ -35,7 +35,7 @@ async function writeTypeScriptProject(project: string): Promise<void> {
 }
 
 async function expectNoConfig(project: string): Promise<void> {
-  await expect(readFile(join(project, "proofrail.yaml"), "utf8")).rejects.toThrow();
+  await expect(readFile(join(project, "veritheon.yaml"), "utf8")).rejects.toThrow();
 }
 
 describe("project initialization", () => {
@@ -72,10 +72,12 @@ describe("project initialization", () => {
         profile: "standard",
         verification: { required: ["lint", "unit-tests"], optional: [] },
       });
+      expect(basename(result.configPath)).toBe("veritheon.yaml");
       const written = await readFile(result.configPath, "utf8");
       expect(written).toBe(result.yaml);
-      const loaded = await loadProofrailConfigFile(result.configPath);
+      const loaded = await loadVeritheonConfigFile(result.configPath);
       expect(loaded.success).toBe(true);
+      expect(loaded.warnings).toEqual([]);
     }
   });
 
@@ -94,11 +96,11 @@ describe("project initialization", () => {
     const project = await tempProject();
     await writeTypeScriptProject(project);
     const sentinel = "version: 1\nverification:\n  required: [lint]\n";
-    await writeFile(join(project, "proofrail.yaml"), sentinel, "utf8");
+    await writeFile(join(project, "veritheon.yaml"), sentinel, "utf8");
 
     const blocked = await initializeProject({ projectRoot: project, selectedChecks: ["lint"] });
     expect(blocked.status).toBe("existing-config");
-    expect(await readFile(join(project, "proofrail.yaml"), "utf8")).toBe(sentinel);
+    expect(await readFile(join(project, "veritheon.yaml"), "utf8")).toBe(sentinel);
 
     const overwritten = await initializeProject({
       projectRoot: project,
@@ -106,11 +108,50 @@ describe("project initialization", () => {
       overwriteExisting: true,
     });
     expect(overwritten.status).toBe("created");
-    const loaded = await loadProofrailConfigFile(join(project, "proofrail.yaml"));
+    const loaded = await loadVeritheonConfigFile(join(project, "veritheon.yaml"));
     expect(loaded.success).toBe(true);
+    expect(loaded.warnings).toEqual([]);
     if (loaded.success) {
       expect(loaded.config.verification.required).toEqual(["lint"]);
     }
+  });
+
+  it.each(["veritheon.yaml", "veritheon.yml", "proofrail.yaml", "proofrail.yml"])(
+    "never overwrites an existing %s configuration",
+    async (name) => {
+      const project = await tempProject();
+      await writeTypeScriptProject(project);
+      const sentinel = "version: 1\nverification:\n  required: [lint]\n";
+      await writeFile(join(project, name), sentinel, "utf8");
+      const result = await initializeProject({ projectRoot: project, selectedChecks: ["lint"] });
+      expect(result.status).toBe("existing-config");
+      if (result.status === "existing-config") {
+        expect(result.existingConfigFiles.map((path) => basename(path))).toContain(name);
+      }
+      expect(await readFile(join(project, name), "utf8")).toBe(sentinel);
+    },
+  );
+
+  it("discovers all config files in canonical precedence order", async () => {
+    const project = await tempProject();
+    for (const name of ["proofrail.yml", "proofrail.yaml", "veritheon.yml", "veritheon.yaml"]) {
+      await writeFile(join(project, name), "version: 1\n", "utf8");
+    }
+    const found = await findVeritheonConfigFiles(project);
+    expect(found.map((path) => basename(path))).toEqual([
+      "veritheon.yaml",
+      "veritheon.yml",
+      "proofrail.yaml",
+      "proofrail.yml",
+    ]);
+  });
+
+  it("discovers a canonical config before a legacy config", async () => {
+    const project = await tempProject();
+    await writeFile(join(project, "proofrail.yaml"), "version: 1\n", "utf8");
+    await writeFile(join(project, "veritheon.yml"), "version: 1\n", "utf8");
+    const found = await findVeritheonConfigFiles(project);
+    expect(found.map((path) => basename(path))).toEqual(["veritheon.yml", "proofrail.yaml"]);
   });
 
   it("treats an existing proofrail.yml as a blocking configuration", async () => {
@@ -166,8 +207,9 @@ describe("project initialization", () => {
     });
     expect(result.status).toBe("created");
     expect(result.warnings.join(" ")).toContain("without supporting detection evidence");
-    const loaded = await loadProofrailConfigFile(join(project, "proofrail.yaml"));
+    const loaded = await loadVeritheonConfigFile(join(project, "veritheon.yaml"));
     expect(loaded.success).toBe(true);
+    expect(loaded.warnings).toEqual([]);
   });
 
   it("does not fabricate a custom proposal without explicit lists", async () => {
@@ -197,7 +239,7 @@ describe("project initialization", () => {
   it("reports write-failed instead of created when the config path cannot be written", async () => {
     const project = await tempProject();
     await writeFile(join(project, "package.json"), "{}\n", "utf8");
-    await mkdir(join(project, "proofrail.yaml"));
+    await mkdir(join(project, "veritheon.yaml"));
     const result = await initializeProject({
       projectRoot: project,
       profile: "custom",
@@ -218,8 +260,9 @@ describe("project initialization", () => {
       initializeProject({ projectRoot: project, selectedChecks: ["lint"] }),
     ]);
     expect(results.map((result) => result.status).sort()).toEqual(["created", "existing-config"]);
-    const loaded = await loadProofrailConfigFile(join(project, "proofrail.yaml"));
+    const loaded = await loadVeritheonConfigFile(join(project, "veritheon.yaml"));
     expect(loaded.success).toBe(true);
+    expect(loaded.warnings).toEqual([]);
     if (loaded.success) {
       expect(loaded.config.verification.required).toEqual(["lint"]);
     }

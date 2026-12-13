@@ -218,7 +218,7 @@ importers:
 
   packages/plugin-registry:
     dependencies:
-      '@proofrail/plugin-sdk':
+      '@veritheon/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
       yaml:

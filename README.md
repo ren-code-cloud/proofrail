@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="assets/Proofrail%20Shield%20Logo.png" alt="Proofrail — Discover, Validate, Trust" width="520" />
+  <img src="assets/Veritheon%20Guardian%20Crest%20Logo.png" alt="VERITHEON — Explore the truth. Prove the outcome." width="520" />
 </p>
 
 <p align="center">
-  <strong>Independent verification infrastructure for software development.</strong>
+  <strong>Independent Engineering Verification Infrastructure.</strong>
 </p>
 
-Proofrail is an extensible software verification platform that independently
+VERITHEON is an extensible software verification platform that independently
 evaluates code changes, orchestrates automated quality checks, and provides
 evidence-based results for human developers and AI coding agents.
 
-**AI agents cannot declare their own work verified. Proofrail independently
+**AI agents cannot declare their own work verified. VERITHEON independently
 collects and evaluates the evidence.**
 
-> Trust what you verify.
+> Explore the truth. Prove the outcome.
 
 ## Status
 
@@ -22,11 +22,12 @@ the M3 plugin foundation are implemented: a pnpm-workspace monorepo with
 TypeScript, ESLint, Prettier, Vitest, and GitHub Actions CI, plus read-only
 project inspection, evidence-based check recommendations,
 Basic/Standard/Strict/Custom profiles, a versioned Zod-validated YAML
-configuration (`proofrail.yaml`), and a non-interactive initialization API in
-`@proofrail/core` that writes configuration only after an explicit check
-selection. `@proofrail/plugin-sdk` defines the versioned plugin contract
+configuration (`veritheon.yaml`, with legacy `proofrail.yaml`/`proofrail.yml`
+still accepted), and a non-interactive initialization API in `@veritheon/core`
+that writes configuration only after an explicit check
+selection. `@veritheon/plugin-sdk` defines the versioned plugin contract
 (manifest, execution data, compatibility helpers), and
-`@proofrail/plugin-registry` discovers, validates, registers, and exactly
+`@veritheon/plugin-registry` discovers, validates, registers, and exactly
 resolves plugin metadata from explicitly configured roots without executing
 plugin code. The execution engine, quality gates, and reporting do not exist
 yet — those are later milestones. See
@@ -48,17 +49,18 @@ yet — those are later milestones. See
 
 ## Brand Assets
 
-Official Proofrail visual assets are maintained in the [`assets/`](assets/)
+Official VERITHEON visual assets are maintained in the [`assets/`](assets/)
 directory.
 
-| Asset                                | Intended use                                              |
-| ------------------------------------ | --------------------------------------------------------- |
-| `Proofrail Shield Logo.png`          | Primary logo and README branding (transparent background) |
-| `Proofrail Shield and Rail Logo.png` | Original dark-background presentation                     |
+| Asset                                | Intended use                                                        |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `Veritheon Guardian Crest Logo.png`  | Primary VERITHEON logo and README branding (transparent background) |
+| `Proofrail Shield Logo.png`          | Historical Proofrail asset, retained for preservation               |
+| `Proofrail Shield and Rail Logo.png` | Historical Proofrail asset, retained for preservation               |
 
-Use the version with a transparent background when placing the logo on
-different surfaces. Use the background version when the original dark
-presentation is desired.
+The Guardian Crest has a transparent background and is designed for dark
+surfaces. Historical Proofrail assets are retained unchanged for the record
+and are no longer the primary branding.
 
 ## Prerequisites
 
@@ -94,12 +96,12 @@ pnpm build          # Build every workspace package
 package.json            Root manifest: scripts, pinned tooling, engines
 pnpm-workspace.yaml     Workspace membership (packages/*)
 tsconfig.base.json      Shared strict TypeScript settings
-assets/                 Official Proofrail brand assets (logos)
+assets/                 Official VERITHEON brand assets (logos)
 packages/
-  core/                 @proofrail/core — inspection, recommendations, profiles,
+  core/                 @veritheon/core — inspection, recommendations, profiles,
                           YAML configuration, initialization (M2)
-  plugin-sdk/           @proofrail/plugin-sdk — versioned plugin contract (M3)
-  plugin-registry/      @proofrail/plugin-registry — plugin discovery,
+  plugin-sdk/           @veritheon/plugin-sdk — versioned plugin contract (M3)
+  plugin-registry/      @veritheon/plugin-registry — plugin discovery,
                           registration, and exact resolution (M3)
 docs/
   PRD.md, SRS.md        Product and system requirements (read-only here)
@@ -113,8 +115,8 @@ at runtime; the core package's architecture test enforces that its sources
 import only relative or `node:` specifiers plus the allowlisted generic
 libraries mandated by ADR-006 (`zod` for schema validation, `yaml` for safe
 YAML parsing — neither executes project code). Dependency direction:
-`@proofrail/plugin-registry` depends on `@proofrail/plugin-sdk` (a leaf
-package); neither depends on `@proofrail/core`, and core must not depend
+`@veritheon/plugin-registry` depends on `@veritheon/plugin-sdk` (a leaf
+package); neither depends on `@veritheon/core`, and core must not depend
 upward. Future apps/plugins will depend on the SDK (and, for composition,
 core/registry) without core depending on specific verification tools.
 
@@ -134,7 +136,7 @@ Package manager (pnpm), Node.js floor (>=26), deferred license
 
 ## Documentation
 
-- `docs/PRD.md` — Proofrail PRD v0.2 (product intent and scope)
-- `docs/SRS.md` — Proofrail SRS v0.1 (system requirements)
+- `docs/PRD.md` — VERITHEON PRD v0.2 (product intent and scope)
+- `docs/SRS.md` — VERITHEON SRS v0.1 (system requirements)
 - `docs/adr/` — accepted architecture decision records
 - `docs/blueprints/Proofrail_Implementation_Plan_v0.1.md` — milestones M1–M8

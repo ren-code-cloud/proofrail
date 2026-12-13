@@ -8,7 +8,14 @@ import {
 import { parseStrictVersion, parseVersionRange } from "./version.js";
 import { hasControlCharacters, toValidationIssues, type ValidationResult } from "./validation.js";
 
-export const PLUGIN_MANIFEST_FILE_NAME = "proofrail.plugin.yaml";
+export const PLUGIN_MANIFEST_FILE_NAME = "veritheon.plugin.yaml";
+/** Legacy file name, still recognized for discovery and loading. */
+export const LEGACY_PLUGIN_MANIFEST_FILE_NAME = "proofrail.plugin.yaml";
+/** All recognized plugin manifest file names in canonical precedence order. */
+export const PLUGIN_MANIFEST_FILE_NAMES = [
+  PLUGIN_MANIFEST_FILE_NAME,
+  LEGACY_PLUGIN_MANIFEST_FILE_NAME,
+] as const;
 export const PLUGIN_MANIFEST_VERSION = 1;
 
 export const PLUGIN_PERMISSIONS = [

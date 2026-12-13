@@ -6,7 +6,7 @@ import {
   type SupportedOperatingSystem,
   type ValidationIssue,
   type ValidationResult,
-} from "@proofrail/plugin-sdk";
+} from "@veritheon/plugin-sdk";
 
 import { validateApprovalPolicySnapshot } from "./snapshot.js";
 import type { ApprovalPolicySnapshot } from "./types.js";

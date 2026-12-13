@@ -4,7 +4,7 @@ import {
   evaluateCompatibility,
   type PluginManifest,
   type ValidationResult,
-} from "@proofrail/plugin-sdk";
+} from "@veritheon/plugin-sdk";
 
 import { frozenClone } from "./clone.js";
 import { canonicalPath, isWithinDirectory, statRegularFile } from "./containment.js";
@@ -95,6 +95,13 @@ export class PluginRegistry {
       };
     }
 
+    const manifestContainment = await this.#checkManifestContained(
+      source.pluginRoot,
+      source.manifestPath,
+    );
+    if (manifestContainment !== undefined) {
+      return { status: "rejected", diagnostics: manifestContainment.diagnostics };
+    }
     const read = await readManifestFile(source.manifestPath);
     if (!read.success) {
       return { status: "rejected", diagnostics: read.diagnostics };
@@ -416,10 +423,18 @@ export class PluginRegistry {
     return frozenClone(descriptor);
   }
 
-  resolveByCheck(checkId: string): readonly RegisteredPluginDescriptor[] {
-    return this.list({ lifecycleState: "available" }).filter((descriptor) =>
+  async resolveByCheck(checkId: string): Promise<readonly RegisteredPluginDescriptor[]> {
+    const available = this.list({ lifecycleState: "available" }).filter((descriptor) =>
       descriptor.providesChecks.includes(checkId),
     );
+    const resolvedDescriptors: RegisteredPluginDescriptor[] = [];
+    for (const descriptor of available) {
+      const resolved = await this.resolveExact(descriptor.id, descriptor.version);
+      if ("id" in resolved) {
+        resolvedDescriptors.push(resolved);
+      }
+    }
+    return Object.freeze(resolvedDescriptors);
   }
 
   async #checkFilesystem(
@@ -528,8 +543,50 @@ export class PluginRegistry {
     return undefined;
   }
 
+  async #checkManifestContained(
+    pluginRoot: string,
+    manifestPath: string,
+  ): Promise<FilesystemCheckFailure | undefined> {
+    const pluginReal = await canonicalPath(pluginRoot);
+    if (pluginReal === undefined) {
+      return undefined;
+    }
+    const manifestReal = await canonicalPath(manifestPath);
+    if (manifestReal === undefined) {
+      return undefined;
+    }
+    if (!(await statRegularFile(manifestReal))) {
+      return undefined;
+    }
+    if (!isWithinDirectory(manifestReal, pluginReal)) {
+      return {
+        diagnostics: [
+          {
+            code: "path-escape",
+            path: manifestPath,
+            message: `Manifest "${manifestPath}" resolves outside the plugin directory`,
+          },
+        ],
+      };
+    }
+    return undefined;
+  }
+
   async #revalidateRecord(record: StoredPluginRecord): Promise<FilesystemCheckFailure | undefined> {
     const { descriptor } = record;
+    const manifestContainment = await this.#checkManifestContained(
+      descriptor.pluginRoot,
+      descriptor.manifestPath,
+    );
+    if (manifestContainment !== undefined) {
+      return {
+        diagnostics: manifestContainment.diagnostics.map((diagnostic) => ({
+          ...diagnostic,
+          pluginId: descriptor.id,
+          pluginVersion: descriptor.version,
+        })),
+      };
+    }
     const read = await readManifestFile(descriptor.manifestPath);
     if (!read.success) {
       return {

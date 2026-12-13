@@ -2,16 +2,16 @@ import { stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import {
-  PROOFRAIL_CONFIG_ALT_FILE_NAME,
-  PROOFRAIL_CONFIG_FILE_NAME,
-  PROOFRAIL_CONFIG_VERSION,
+  VERITHEON_CONFIG_FILE_NAME,
+  VERITHEON_CONFIG_FILE_NAMES,
+  VERITHEON_CONFIG_VERSION,
   VERIFICATION_CHECK_IDS,
   formatConfigValidationIssues,
-  type ProofrailConfig,
+  type VeritheonConfig,
   type VerificationCheckId,
   type VerificationProfile,
 } from "../config/schema.js";
-import { parseProofrailConfigYaml, serializeProofrailConfig } from "../config/parse.js";
+import { parseVeritheonConfigYaml, serializeVeritheonConfig } from "../config/parse.js";
 import { ProjectInspectionError, inspectProject } from "../inspection/project-inspector.js";
 import type { InspectionReport } from "../inspection/types.js";
 import {
@@ -44,20 +44,20 @@ export interface InitializationBase {
 export type InitializationResult =
   | (InitializationBase & {
       status: "created";
-      config: ProofrailConfig;
+      config: VeritheonConfig;
       configPath: string;
       yaml: string;
     })
   | (InitializationBase & {
       status: "awaiting-approval";
-      proposedConfig?: ProofrailConfig;
+      proposedConfig?: VeritheonConfig;
       proposedYaml?: string;
     })
   | (InitializationBase & {
       status: "existing-config";
       existingConfigFiles: string[];
       configPath: string;
-      proposedConfig?: ProofrailConfig;
+      proposedConfig?: VeritheonConfig;
       proposedYaml?: string;
     })
   | (InitializationBase & { status: "invalid-selection"; errors: string[] })
@@ -65,10 +65,10 @@ export type InitializationResult =
   | (InitializationBase & { status: "inspection-failed"; errors: string[] })
   | (InitializationBase & { status: "write-failed"; errors: string[] });
 
-export async function findProofrailConfigFiles(projectRoot: string): Promise<string[]> {
+export async function findVeritheonConfigFiles(projectRoot: string): Promise<string[]> {
   const root = resolve(projectRoot);
   const found: string[] = [];
-  for (const name of [PROOFRAIL_CONFIG_FILE_NAME, PROOFRAIL_CONFIG_ALT_FILE_NAME]) {
+  for (const name of VERITHEON_CONFIG_FILE_NAMES) {
     try {
       await stat(join(root, name));
       found.push(join(root, name));
@@ -78,6 +78,9 @@ export async function findProofrailConfigFiles(projectRoot: string): Promise<str
   }
   return found;
 }
+
+/** @deprecated Use findVeritheonConfigFiles. */
+export const findProofrailConfigFiles = findVeritheonConfigFiles;
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -94,19 +97,19 @@ function errorCode(error: unknown): string {
 function buildProposal(
   profile: VerificationProfile,
   recommendations: readonly VerificationRecommendation[],
-): { config?: ProofrailConfig; yaml?: string } {
+): { config?: VeritheonConfig; yaml?: string } {
   if (profile === "custom") {
     return {};
   }
-  const config: ProofrailConfig = {
-    version: PROOFRAIL_CONFIG_VERSION,
+  const config: VeritheonConfig = {
+    version: VERITHEON_CONFIG_VERSION,
     profile,
     verification: resolveVerificationForProfile({
       profile,
       approvedRecommendations: recommendations,
     }),
   };
-  return { config, yaml: serializeProofrailConfig(config) };
+  return { config, yaml: serializeVeritheonConfig(config) };
 }
 
 export async function initializeProject(
@@ -114,7 +117,7 @@ export async function initializeProject(
 ): Promise<InitializationResult> {
   const profile: VerificationProfile = options.profile ?? "standard";
   const projectRoot = resolve(options.projectRoot);
-  const configPath = join(projectRoot, PROOFRAIL_CONFIG_FILE_NAME);
+  const configPath = join(projectRoot, VERITHEON_CONFIG_FILE_NAME);
 
   let inspection: InspectionReport;
   try {
@@ -142,10 +145,10 @@ export async function initializeProject(
     state: hasExplicitSelection ? "explicit-selection-provided" : "not-provided",
   };
 
-  const existingConfigFiles = await findProofrailConfigFiles(projectRoot);
+  const existingConfigFiles = await findVeritheonConfigFiles(projectRoot);
   const overwriteExisting = options.overwriteExisting === true;
 
-  let proposal: { config?: ProofrailConfig; yaml?: string };
+  let proposal: { config?: VeritheonConfig; yaml?: string };
   try {
     proposal = buildProposal(profile, recommendations);
   } catch {
@@ -242,10 +245,10 @@ export async function initializeProject(
           (options.selectedChecks ?? []).includes(recommendation.checkId),
         );
 
-  let config: ProofrailConfig;
+  let config: VeritheonConfig;
   try {
     config = {
-      version: PROOFRAIL_CONFIG_VERSION,
+      version: VERITHEON_CONFIG_VERSION,
       profile,
       verification: resolveVerificationForProfile({
         profile,
@@ -277,7 +280,7 @@ export async function initializeProject(
 
   let yaml: string;
   try {
-    yaml = serializeProofrailConfig(config);
+    yaml = serializeVeritheonConfig(config);
   } catch (error) {
     return {
       status: "invalid-generated-config",
@@ -289,7 +292,7 @@ export async function initializeProject(
     };
   }
 
-  const reparsed = parseProofrailConfigYaml(yaml);
+  const reparsed = parseVeritheonConfigYaml(yaml);
   if (!reparsed.success) {
     return {
       status: "invalid-generated-config",

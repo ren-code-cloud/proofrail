@@ -68,7 +68,8 @@ describe("project inspection", () => {
     );
     expect(report.manifests).toContain("package.json");
     expect(report.git).toEqual({ detected: true, headRef: "refs/heads/main" });
-    expect(report.proofrailConfigFiles).toEqual([]);
+    expect(report.veritheonConfigFiles).toEqual([]);
+    expect(report.proofrailConfigFiles).toBe(report.veritheonConfigFiles);
 
     const typescript = report.capabilities.find((capability) => capability.id === "typescript");
     expect(typescript?.confidence).toBe("high");
@@ -205,14 +206,77 @@ describe("project inspection", () => {
     expect(report.diagnostics.some((d) => d.code === "invalid-git-head")).toBe(false);
   });
 
-  it("reports an existing Proofrail configuration without modifying it", async () => {
+  it("reports an existing VERITHEON configuration without modifying it", async () => {
     const project = await tempProject();
     await writeFile(join(project, "package.json"), "{}\n", "utf8");
     const configText = "version: 1\nverification:\n  required: [lint]\n";
-    await writeFile(join(project, "proofrail.yaml"), configText, "utf8");
+    await writeFile(join(project, "veritheon.yaml"), configText, "utf8");
     const report = await inspectProject(project);
-    expect(report.proofrailConfigFiles).toEqual(["proofrail.yaml"]);
-    expect(await readFile(join(project, "proofrail.yaml"), "utf8")).toBe(configText);
+    expect(report.veritheonConfigFiles).toEqual(["veritheon.yaml"]);
+    expect(report.proofrailConfigFiles).toBe(report.veritheonConfigFiles);
+    expect(report.proofrailConfigFiles).toEqual(["veritheon.yaml"]);
+    expect(report.diagnostics.some((d) => d.code === "deprecated-config-filename")).toBe(false);
+    expect(report.diagnostics.some((d) => d.code === "legacy-config-ignored")).toBe(false);
+    expect(await readFile(join(project, "veritheon.yaml"), "utf8")).toBe(configText);
+  });
+
+  it("reports legacy-only configurations with deprecation diagnostics", async () => {
+    const project = await tempProject();
+    await writeFile(join(project, "package.json"), "{}\n", "utf8");
+    await writeFile(join(project, "proofrail.yml"), "version: 1\n", "utf8");
+    await writeFile(join(project, "proofrail.yaml"), "version: 1\n", "utf8");
+    const report = await inspectProject(project);
+    expect(report.veritheonConfigFiles).toEqual(["proofrail.yaml", "proofrail.yml"]);
+    expect(report.proofrailConfigFiles).toBe(report.veritheonConfigFiles);
+    expect(report.diagnostics).toContainEqual(
+      expect.objectContaining({
+        severity: "warning",
+        code: "deprecated-config-filename",
+        source: "proofrail.yaml",
+        message: expect.stringContaining('rename it to "veritheon.yaml"'),
+      }),
+    );
+    expect(report.diagnostics).toContainEqual(
+      expect.objectContaining({
+        severity: "warning",
+        code: "deprecated-config-filename",
+        source: "proofrail.yml",
+        message: expect.stringContaining('rename it to "veritheon.yml"'),
+      }),
+    );
+  });
+
+  it("lists canonical configs first and warns that legacy configs are ignored", async () => {
+    const project = await tempProject();
+    await writeFile(join(project, "package.json"), "{}\n", "utf8");
+    for (const name of ["proofrail.yml", "veritheon.yml", "proofrail.yaml", "veritheon.yaml"]) {
+      await writeFile(join(project, name), "version: 1\n", "utf8");
+    }
+    const report = await inspectProject(project);
+    expect(report.veritheonConfigFiles).toEqual([
+      "veritheon.yaml",
+      "veritheon.yml",
+      "proofrail.yaml",
+      "proofrail.yml",
+    ]);
+    expect(report.proofrailConfigFiles).toBe(report.veritheonConfigFiles);
+    expect(report.diagnostics).toContainEqual(
+      expect.objectContaining({
+        severity: "warning",
+        code: "legacy-config-ignored",
+        source: "proofrail.yaml",
+        message: expect.stringContaining('ignored in favor of "veritheon.yaml"'),
+      }),
+    );
+    expect(report.diagnostics).toContainEqual(
+      expect.objectContaining({
+        severity: "warning",
+        code: "legacy-config-ignored",
+        source: "proofrail.yml",
+        message: expect.stringContaining('ignored in favor of "veritheon.yaml"'),
+      }),
+    );
+    expect(report.diagnostics.some((d) => d.code === "deprecated-config-filename")).toBe(false);
   });
 
   it("is read-only: never executes project scripts and leaves the tree unchanged", async () => {

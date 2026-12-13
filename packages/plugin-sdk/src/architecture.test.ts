@@ -8,8 +8,8 @@ const srcDir = dirname(fileURLToPath(import.meta.url));
 
 const ALLOWED_RUNTIME_DEPENDENCIES = new Set(["zod"]);
 const FORBIDDEN_DEPENDENCIES = new Set([
-  "@proofrail/core",
-  "@proofrail/plugin-registry",
+  "@veritheon/core",
+  "@veritheon/plugin-registry",
   "yaml",
   "commander",
   "eslint",

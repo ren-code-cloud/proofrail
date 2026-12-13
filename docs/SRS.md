@@ -1,11 +1,11 @@
-# Proofrail — Software Requirements Specification (SRS)
+# VERITHEON — Software Requirements Specification (SRS)
 
 **Document ID:** PR-SRS-001  
 **Version:** 0.1  
 **Status:** Draft  
 **Date:** 2026-12-10  
-**Product:** Proofrail  
-**Source document:** Proofrail PRD v0.2  
+**Product:** VERITHEON  
+**Source document:** VERITHEON PRD v0.2  
 **Product category:** AI Software Verification Infrastructure  
 **Tagline:** Trust what you verify.
 
@@ -13,7 +13,7 @@
 
 ## Document purpose
 
-This document translates the product direction in Proofrail PRD v0.2 into system-level and software-level requirements that can be designed, implemented, tested, and reviewed.
+This document translates the product direction in VERITHEON PRD v0.2 into system-level and software-level requirements that can be designed, implemented, tested, and reviewed.
 
 The SRS defines expected system behavior and constraints. It does not claim that the system has been implemented, and it does not finalize every technology or deployment decision.
 
@@ -21,7 +21,7 @@ The SRS defines expected system behavior and constraints. It does not claim that
 
 ### 1.1 Purpose
 
-Proofrail independently executes and evaluates verification checks against software projects and code changes. It coordinates established tools through a consistent plugin contract, collects execution evidence, evaluates quality policies, and returns results to developers, CI systems, and AI coding agents.
+VERITHEON independently executes and evaluates verification checks against software projects and code changes. It coordinates established tools through a consistent plugin contract, collects execution evidence, evaluates quality policies, and returns results to developers, CI systems, and AI coding agents.
 
 This SRS provides:
 
@@ -34,7 +34,7 @@ This SRS provides:
 
 ### 1.2 Product scope
 
-The initial release is a local, standalone verification engine with a CLI. It will inspect a target project, load Proofrail configuration, discover approved verification plugins, execute configured checks in a controlled environment, aggregate results, evaluate a quality gate, and generate reports.
+The initial release is a local, standalone verification engine with a CLI. It will inspect a target project, load VERITHEON configuration, discover approved verification plugins, execute configured checks in a controlled environment, aggregate results, evaluate a quality gate, and generate reports.
 
 The platform is intended to grow into an API-backed enterprise service with a dashboard, job queue, organization management, CI/CD integrations, and agent adapters.
 
@@ -53,12 +53,12 @@ The platform is intended to grow into an API-backed enterprise service with a da
 
 | Term             | Definition                                                                     |
 | ---------------- | ------------------------------------------------------------------------------ |
-| Target project   | The repository or software project Proofrail is asked to verify                |
+| Target project   | The repository or software project VERITHEON is asked to verify                |
 | Verification run | One complete request to execute a configured set of checks                     |
 | Plugin           | An approved extension that invokes a verification capability or tool           |
 | Plugin execution | One execution of one plugin within a verification run                          |
 | Suite            | A named verification capability or group of checks                             |
-| Finding          | A normalized issue or observation reported by a plugin or Proofrail rule       |
+| Finding          | A normalized issue or observation reported by a plugin or VERITHEON rule       |
 | Evidence         | Output, metadata, artifact, or reference supporting a result                   |
 | Quality gate     | A policy decision based on required checks, findings, and evidence             |
 | Test integrity   | Confidence that tests and test configuration have not been improperly weakened |
@@ -69,7 +69,7 @@ The platform is intended to grow into an API-backed enterprise service with a da
 
 ### 2.1 Product perspective
 
-Proofrail is a verification orchestration layer. It does not replace test frameworks, compilers, static analyzers, security scanners, or performance tools. It invokes approved tools, captures their outputs, maps their results to a common model, and evaluates them against policy.
+VERITHEON is a verification orchestration layer. It does not replace test frameworks, compilers, static analyzers, security scanners, or performance tools. It invokes approved tools, captures their outputs, maps their results to a common model, and evaluates them against policy.
 
 The initial architecture should be a modular monolith with explicit module boundaries. The CLI and core engine are the first delivery focus. API, dashboard, distributed workers, and enterprise multi-tenancy are later capabilities.
 
@@ -90,7 +90,7 @@ Initial target environment:
 
 - Node.js runtime on supported Windows, macOS, and Linux versions.
 - TypeScript source code.
-- Local filesystem access limited to the selected project and Proofrail artifact directory.
+- Local filesystem access limited to the selected project and VERITHEON artifact directory.
 - Git repositories for revision and change inspection.
 - Docker available when container-isolated execution is enabled.
 - External verification tools installed locally or provisioned in an approved execution image.
@@ -111,7 +111,7 @@ Exact supported operating-system versions and minimum runtime versions must be f
 
 ### 2.5 Assumptions and dependencies
 
-- The target project provides enough information for Proofrail to identify its repository and configured commands.
+- The target project provides enough information for VERITHEON to identify its repository and configured commands.
 - Git is available when change-aware verification is requested.
 - Individual verification tools may have their own installation, licensing, runtime, and configuration requirements.
 - Docker-based execution requires a functioning Docker-compatible runtime.
@@ -123,15 +123,15 @@ Exact supported operating-system versions and minimum runtime versions must be f
 ### 3.1 Primary workflow
 
 1. A developer or authorized client selects a target project.
-2. Proofrail validates the project path and configuration.
-3. Proofrail identifies the source revision and relevant change set when available.
-4. Proofrail resolves the requested suites and approved plugins.
-5. Proofrail evaluates prerequisites and execution permissions.
-6. Proofrail executes checks with configured timeouts and resource limits.
-7. Proofrail captures output, exit codes, timings, tool versions, and artifact references.
-8. Proofrail normalizes plugin results and findings.
-9. Proofrail evaluates test integrity and the configured quality policy.
-10. Proofrail generates a report and returns the final run outcome.
+2. VERITHEON validates the project path and configuration.
+3. VERITHEON identifies the source revision and relevant change set when available.
+4. VERITHEON resolves the requested suites and approved plugins.
+5. VERITHEON evaluates prerequisites and execution permissions.
+6. VERITHEON executes checks with configured timeouts and resource limits.
+7. VERITHEON captures output, exit codes, timings, tool versions, and artifact references.
+8. VERITHEON normalizes plugin results and findings.
+9. VERITHEON evaluates test integrity and the configured quality policy.
+10. VERITHEON generates a report and returns the final run outcome.
 
 ### 3.2 Run outcomes
 
@@ -185,7 +185,7 @@ Acceptance criteria:
 - Detection results identify their source and confidence.
 - Detection does not execute arbitrary project scripts.
 
-**FR-003 — Load and validate Proofrail configuration (P0)**  
+**FR-003 — Load and validate VERITHEON configuration (P0)**  
 The system shall load a project-level configuration file and validate it against a versioned schema.
 
 Acceptance criteria:
@@ -513,7 +513,7 @@ Acceptance criteria:
 - JSON output uses a versioned schema.
 - Output contains the run identifier and gate outcome.
 - Findings include stable identifiers and evidence references.
-- The client cannot submit a value that overrides Proofrail's recorded result.
+- The client cannot submit a value that overrides VERITHEON's recorded result.
 
 **FR-029 — Provide an API for remote execution (P1)**  
 The service edition shall expose a versioned API for projects, plugins, policies, and verification runs.
@@ -641,20 +641,20 @@ Exact request and response schemas are to be specified in the API design artifac
 
 The initial CLI MVP does not require a remote database. Local configuration and structured run artifacts are sufficient to validate the core engine.
 
-For the future service edition, PostgreSQL is the proposed primary database for Proofrail's own relational platform data. MongoDB and PostgreSQL may also be supported as target-project databases through verification adapters. These are separate concerns:
+For the future service edition, PostgreSQL is the proposed primary database for VERITHEON's own relational platform data. MongoDB and PostgreSQL may also be supported as target-project databases through verification adapters. These are separate concerns:
 
-- **Proofrail internal persistence:** proposed PostgreSQL.
+- **VERITHEON internal persistence:** proposed PostgreSQL.
 - **Target application database verification:** MongoDB and PostgreSQL adapters.
-- Proofrail must not connect to a target project's production database by default.
+- VERITHEON must not connect to a target project's production database by default.
 - Database integration tests must use disposable, isolated test databases.
-- The database technology used by a target project must not force Proofrail's internal persistence technology to change.
+- The database technology used by a target project must not force VERITHEON's internal persistence technology to change.
 
 The internal database decision and adapter scope must be recorded in an Architecture Decision Record before service implementation.
 
 ### 6.3 Data integrity
 
 - Every run and plugin execution must have a unique identifier.
-- Every finding must reference its source execution or Proofrail rule.
+- Every finding must reference its source execution or VERITHEON rule.
 - Every gate result must reference the policy version used.
 - Evidence must not be silently overwritten by a later run.
 - Configuration and report schemas must be versioned.
@@ -715,7 +715,7 @@ Quantitative targets for execution throughput, maximum project size, report late
 
 ### 8.1 Trust boundaries
 
-Proofrail must treat the following as untrusted:
+VERITHEON must treat the following as untrusted:
 
 - Target project source code and scripts.
 - Dependency lifecycle scripts.
@@ -749,9 +749,9 @@ Proofrail must treat the following as untrusted:
 - Require explicit configuration and approval for any non-disposable database target.
 - Ensure cleanup is scoped to resources created by the current test run.
 
-## 9. Verification and test requirements for Proofrail itself
+## 9. Verification and test requirements for VERITHEON itself
 
-Proofrail must be tested as a product, not only used to test other projects.
+VERITHEON must be tested as a product, not only used to test other projects.
 
 ### 9.1 Required test layers
 
@@ -792,7 +792,7 @@ The MVP test suite must include, at minimum:
 19. The CLI returns the expected exit code for each gate outcome.
 20. A plugin cannot override the run-level quality-gate decision.
 
-### 9.3 Test integrity for Proofrail's own repository
+### 9.3 Test integrity for VERITHEON's own repository
 
 - Tests for the quality gate, execution runner, plugin validation, and security boundary are protected by repository policy.
 - Changes that delete or materially weaken protected tests must be reported in CI.
@@ -803,7 +803,7 @@ The MVP test suite must include, at minimum:
 
 ## 10. Initial verification pipeline
 
-The initial Proofrail development pipeline should run these stages:
+The initial VERITHEON development pipeline should run these stages:
 
 1. **Repository and change inspection:** validate the checkout, source revision, and changed paths.
 2. **Formatting and lint:** enforce formatting and code-quality rules.
@@ -825,16 +825,16 @@ These technologies are proposals from the PRD and must be confirmed through arch
 | Area                     | Proposed technology            | Intended responsibility                    |
 | ------------------------ | ------------------------------ | ------------------------------------------ |
 | Language                 | TypeScript                     | Application and plugin implementation      |
-| Runtime                  | Node.js                        | Execute Proofrail                          |
+| Runtime                  | Node.js                        | Execute VERITHEON                          |
 | API                      | Fastify                        | Future HTTP service                        |
 | CLI                      | Commander.js                   | Local developer and agent interface        |
 | Dashboard                | React + TypeScript             | Future user interface                      |
-| Internal database        | PostgreSQL                     | Future Proofrail service data              |
+| Internal database        | PostgreSQL                     | Future VERITHEON service data              |
 | Target database adapters | MongoDB and PostgreSQL         | Verify projects using these databases      |
 | Queue                    | Redis + BullMQ                 | Future asynchronous distributed jobs       |
 | Validation               | Zod                            | Runtime validation of config and contracts |
 | ORM                      | Prisma, where suitable         | Database access in service edition         |
-| Unit testing             | Vitest                         | Proofrail unit and module tests            |
+| Unit testing             | Vitest                         | VERITHEON unit and module tests            |
 | Browser testing          | Playwright                     | Browser-based verification                 |
 | Static security analysis | Semgrep                        | Source security rules                      |
 | Performance testing      | k6                             | API and service load tests                 |
@@ -858,7 +858,7 @@ Prisma's supported database features and migration behavior differ between Postg
 - Basic policy-based quality gate.
 - JSON report generation and basic Markdown report.
 - At least one automated test-integrity rule.
-- Tests for Proofrail's core behavior.
+- Tests for VERITHEON's core behavior.
 
 ### 12.2 MVP excludes
 
@@ -873,7 +873,7 @@ Prisma's supported database features and migration behavior differ between Postg
 
 ### 12.3 MVP acceptance checklist
 
-- [ ] User can initialize a valid Proofrail configuration.
+- [ ] User can initialize a valid VERITHEON configuration.
 - [ ] CLI can inspect a target project without executing arbitrary scripts during inspection.
 - [ ] Approved plugins can be discovered and validated.
 - [ ] At least two independent plugins can execute.
@@ -888,7 +888,7 @@ Prisma's supported database features and migration behavior differ between Postg
 - [ ] CLI exit codes match the documented outcome mapping.
 - [ ] Core modules have unit and integration tests.
 - [ ] Security tests cover command execution and path restrictions.
-- [ ] No agent-provided claim can override Proofrail's independently recorded result.
+- [ ] No agent-provided claim can override VERITHEON's independently recorded result.
 
 ## 13. Traceability to PRD v0.2
 
@@ -939,4 +939,4 @@ After reviewing this SRS, produce these artifacts in order:
 
 ---
 
-**End of Proofrail SRS v0.1**
+**End of VERITHEON SRS v0.1**

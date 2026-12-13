@@ -1,3 +1,4 @@
+import { VERITHEON_CONFIG_FILE_NAMES } from "../config/schema.js";
 import type { PackageJsonSummary } from "./manifest.js";
 import type {
   CapabilityKind,
@@ -113,13 +114,16 @@ export function isTsconfigFileName(lowerName: string): boolean {
   return lowerName === "tsconfig.json" || /^tsconfig\.[^./]+\.json$/u.test(lowerName);
 }
 
-export function isProofrailConfigFileName(lowerName: string): boolean {
-  return lowerName === "proofrail.yaml" || lowerName === "proofrail.yml";
+export function isVeritheonConfigFileName(lowerName: string): boolean {
+  return (VERITHEON_CONFIG_FILE_NAMES as readonly string[]).includes(lowerName);
 }
+
+/** @deprecated Use isVeritheonConfigFileName. */
+export const isProofrailConfigFileName = isVeritheonConfigFileName;
 
 export function isKnownProjectFileName(name: string): boolean {
   const lower = name.toLowerCase();
-  if (isTsconfigFileName(lower) || isProofrailConfigFileName(lower)) {
+  if (isTsconfigFileName(lower) || isVeritheonConfigFileName(lower)) {
     return true;
   }
   if (

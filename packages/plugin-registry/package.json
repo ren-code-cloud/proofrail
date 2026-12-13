@@ -1,5 +1,5 @@
 {
-  "name": "@proofrail/plugin-registry",
+  "name": "@veritheon/plugin-registry",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -20,7 +20,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@proofrail/plugin-sdk": "workspace:*",
+    "@veritheon/plugin-sdk": "workspace:*",
     "yaml": "^2.9.1"
   }
 }

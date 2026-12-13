@@ -3,7 +3,7 @@ import {
   pluginIdSchema,
   type ValidationIssue,
   type ValidationResult,
-} from "@proofrail/plugin-sdk";
+} from "@veritheon/plugin-sdk";
 
 import type { ApprovalPolicySnapshot } from "./types.js";
 
